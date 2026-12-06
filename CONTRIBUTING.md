@@ -5,7 +5,7 @@ This repo is a pnpm + Turborepo monorepo for `@vlkoss/cue`. The root [README.md]
 ## Setup
 
 - Node `>=24`
-- pnpm `11` (see `packageManager` in the root `package.json`)
+- pnpm `12.14.0` (`packageManager` in the root `package.json`)
 
 ```sh
 pnpm install
@@ -15,6 +15,7 @@ pnpm install
 
 | Path                         | Role                                        |
 | ---------------------------- | ------------------------------------------- |
+| `packages/core`              | `@vlkoss/cue-core` library                  |
 | `packages/react`             | `@vlkoss/cue` library                       |
 | `packages/typescript-config` | Shared TypeScript config                    |
 | `apps/docs`                  | Fumadocs site (landing + docs + live demos) |
@@ -45,7 +46,7 @@ pnpm --filter docs dev
 
 ## Library workflow
 
-Source is TypeScript under `packages/react/src`. Workspace installs resolve that source. `pnpm publish` swaps the entry to `dist/` via `publishConfig`.
+`@vlkoss/cue` source is TypeScript under `packages/react/src`. `@vlkoss/cue-core` source is under `packages/core/src`. Workspace installs resolve that source. Packing rewrites `exports` to `dist/` through `publishConfig`.
 
 ```sh
 pnpm --filter @vlkoss/cue build
@@ -54,35 +55,31 @@ pnpm --filter @vlkoss/cue test
 
 ## Versioning and publishing
 
-`@vlkoss/cue` is versioned with [Changesets](https://github.com/changesets/changesets). Private apps and configs are not published.
+`@vlkoss/cue` and `@vlkoss/cue-core` are versioned with [Changesets](https://github.com/changesets/changesets). The docs app and `@repo/typescript-config` stay private.
 
 ### Add a changeset
 
-When a PR changes the library, run:
+When a PR changes a published package, run:
 
 ```sh
 pnpm changeset
 ```
 
-Select `@vlkoss/cue`, pick major / minor / patch, write a one-line summary, and commit the new file under `.changeset/`.
+Select the package, pick major, minor, or patch, write a one-line summary, and commit the new file under `.changeset/`.
 
-### Release on CI
+### Release
 
-Pushes to `main` run [`.github/workflows/release.yml`](./.github/workflows/release.yml):
+Commit the version on `main`, then stage it from GitHub Actions. A maintainer approves that tarball with npm 2FA before it can be installed. Trusted publisher setup and the approval commands are in [docs/releases.md](./docs/releases.md).
 
-1. Pending changesets open a "Version Packages" PR (bumps version, updates `CHANGELOG.md`).
-2. Merging that PR publishes to npm.
-
-The workflow needs an `NPM_TOKEN` repository secret with publish access to the `@vlkoss` scope. For a first publish, create the `@vlkoss` org (or claim the scope) on npm if it does not exist yet.
-
-### Release locally
+Prepare a version locally with:
 
 ```sh
 pnpm version-packages
-pnpm release
 ```
 
-You must be logged in to npm (`npm login`) with publish rights.
+That applies pending changesets and refreshes the lockfile. It does not publish.
+
+`pnpm check:release`, `pnpm test:versioning`, and `pnpm test:distribution` check the workflow, a throwaway version bump, and the packed tarballs. Staging still happens only in the GitHub workflow.
 
 ## shadcn registry
 

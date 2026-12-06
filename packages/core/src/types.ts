@@ -1,8 +1,6 @@
 export type OverlayKind = "modal" | "dialog" | "popover";
 
 export type OpenExtras = {
-  /** Element to focus after this instance is removed. */
-  restore?: unknown;
   /** Element a popover anchors to. */
   anchor?: unknown;
 };
@@ -37,56 +35,36 @@ export type InstanceView = {
   backdrop: boolean;
 };
 
-export type InstancePatch = {
-  style?: Record<string, string>;
-  data?: Record<string, string>;
-  trapFocus?: boolean;
-};
-
-export type PluginPresent = {
-  instances?: Record<string, InstancePatch>;
-  backdrop?: { mounted?: boolean; open?: boolean };
-  inert?: boolean;
-};
-
-export type CuePlugin = {
-  name: string;
-  present?: (instances: readonly InstanceView[]) => PluginPresent;
-  /** Return the instance id Escape should close. */
-  escape?: (instances: readonly InstanceView[]) => string | undefined;
-  /** Return the instance id a backdrop press should close. */
-  backdropPress?: (instances: readonly InstanceView[]) => string | undefined;
-  /** Return the instance id an outside press should close. */
-  outsidePress?: (instances: readonly InstanceView[], instanceId: string) => string | undefined;
-};
-
 export type BackdropState = {
   mounted: boolean;
   open: boolean;
+  /** Instance whose definition supplies the backdrop. Absent when nothing contributes. */
+  sourceId?: string;
 };
 
 export type InstanceState = InstanceView & {
-  restore: unknown;
   anchor: unknown;
-  presentation: InstancePatch;
 };
 
 export type EnvironmentState = {
   instances: InstanceState[];
   backdrop: BackdropState;
-  inert: boolean;
 };
 
 export type CatalogEntry = {
   name: string;
   kind: OverlayKind;
-  actions: ["open", "close"];
+  actions: ["open", "closeAll"];
   instances: { id: string; open: boolean }[];
 };
-
-export type PluginName = "stack" | "backdrop" | "scale" | "dismiss" | "focus";
 
 export type EnvironmentOptions = {
   /** Milliseconds an instance stays mounted after it starts closing. Default 200. */
   exitMs?: number;
-} & Partial<Record<PluginName, CuePlugin | false>>;
+};
+
+export type DefineInput = {
+  name: string;
+  kind: OverlayKind;
+  backdrop: boolean;
+};

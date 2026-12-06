@@ -1,47 +1,126 @@
-name: Release
+name: Stage npm release
 
 on:
-  push:
-    branches:
-      - main
+  workflow_dispatch:
+    inputs:
+      package:
+        description: Package to stage
+        required: true
+        type: choice
+        options:
+          - "@vlkoss/cue"
+          - "@vlkoss/cue-core"
+      version:
+        description: Committed version to stage
+        required: true
+        type: string
 
-concurrency: ${{ github.workflow }}-${{ github.ref }}
+permissions:
+  contents: read
+
+concurrency:
+  group: npm-staging
+  cancel-in-progress: false
+
+env:
+  RELEASE_PACKAGE: ${{ inputs.package }}
+  RELEASE_VERSION: ${{ inputs.version }}
+  TURBO_TELEMETRY_DISABLED: "1"
+  DISABLE_TELEMETRY: "1"
 
 jobs:
-  release:
-    name: Release
+  validate:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+      - name: Check release workflow
+        run: node scripts/check-release-workflow.mjs
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: "24"
+          cache: pnpm
+      - name: Check requested version
+        run: |
+          node -e '
+            const assert = require("node:assert/strict");
+            const packages = {
+              "@vlkoss/cue": "./packages/react/package.json",
+              "@vlkoss/cue-core": "./packages/core/package.json",
+            };
+            const path = packages[process.env.RELEASE_PACKAGE];
+            assert.ok(path, "Release package must be @vlkoss/cue or @vlkoss/cue-core.");
+            const version = require(path).version;
+            assert.match(version, /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/);
+            assert.equal(version, process.env.RELEASE_VERSION);
+          '
+      - name: Install pinned npm CLI
+        run: npm install --global npm@12.2.2
+      - name: Refuse a version already on npm
+        run: |
+          if npm view "$RELEASE_PACKAGE@$RELEASE_VERSION" version >"$RUNNER_TEMP/published-version" 2>"$RUNNER_TEMP/npm-view-error"; then
+            echo "$RELEASE_PACKAGE@$RELEASE_VERSION is already published."
+            exit 1
+          fi
+          if ! grep -q "E404" "$RUNNER_TEMP/npm-view-error"; then
+            cat "$RUNNER_TEMP/npm-view-error"
+            exit 1
+          fi
+      - run: pnpm install --frozen-lockfile
+      - name: Check versioning is complete
+        run: |
+          git branch --force main HEAD
+          pnpm changeset status --output "$RUNNER_TEMP/changeset-status.json"
+          node -e '
+            const assert = require("node:assert/strict");
+            const fs = require("node:fs");
+            const plan = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + "/changeset-status.json", "utf8"));
+            const pending = plan.releases.filter((release) => release.type !== "none");
+            assert.equal(pending.length, 0, "Apply pending changesets before staging.");
+          '
+      - run: pnpm format
+      - run: pnpm lint
+      - run: pnpm check-types
+      - run: pnpm test
+      - run: pnpm build
+      - run: pnpm test:versioning
+      - name: Pack and inspect release
+        run: |
+          mkdir -p "$RUNNER_TEMP/npm-package"
+          pnpm --filter "$RELEASE_PACKAGE" pack --pack-destination "$RUNNER_TEMP/npm-package"
+          TARBALL="$(node -e 'const name = process.env.RELEASE_PACKAGE.replace(/^@/, "").replaceAll("/", "-"); process.stdout.write(name + "-" + process.env.RELEASE_VERSION + ".tgz")')"
+          pnpm test:distribution -- "$RUNNER_TEMP/npm-package/$TARBALL"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: npm-package
+          path: ${{ runner.temp }}/npm-package/*.tgz
+          if-no-files-found: error
+          retention-days: 3
+
+  stage:
+    if: github.ref == 'refs/heads/main'
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: npm
     permissions:
-      contents: write
-      pull-requests: write
+      contents: read
       id-token: write
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
         with:
-          fetch-depth: 0
-
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
-
-      - name: Setup Node
-        uses: actions/setup-node@v4
+          node-version: "24"
+      - name: Install pinned npm CLI
+        run: npm install --global npm@12.2.2
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
-          node-version: 24
-          cache: pnpm
-          registry-url: https://registry.npmjs.org
-
-      - name: Install
-        run: pnpm install --frozen-lockfile
-
-      - name: Create release PR or publish
-        uses: changesets/action@v1
-        with:
-          version: pnpm version-packages
-          publish: pnpm release
-          title: "chore: version packages"
-          commit: "chore: version packages"
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          name: npm-package
+          path: ${{ runner.temp }}/npm-package
+      - name: Stage with npm trusted publishing
+        run: |
+          TARBALL="$(node -e 'const name = process.env.RELEASE_PACKAGE.replace(/^@/, "").replaceAll("/", "-"); process.stdout.write(name + "-" + process.env.RELEASE_VERSION + ".tgz")')"
+          npm stage publish "$RUNNER_TEMP/npm-package/$TARBALL" --access public --tag latest --ignore-scripts

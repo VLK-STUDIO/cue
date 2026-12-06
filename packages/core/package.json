@@ -1,13 +1,17 @@
 {
   "name": "@vlkoss/cue-core",
   "version": "2.0.0",
-  "description": "Framework-agnostic overlay environment: kinds, stack, and replaceable plugins.",
+  "description": "Framework-agnostic overlay environment: kinds, a stack, and one shared backdrop.",
   "keywords": [
     "dialog",
     "modal",
     "overlay",
     "popover"
   ],
+  "homepage": "https://cue.vlkstudio.com",
+  "bugs": {
+    "url": "https://github.com/VLK-STUDIO/cue/issues"
+  },
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -15,7 +19,11 @@
     "directory": "packages/core"
   },
   "files": [
-    "dist"
+    "dist",
+    "!dist/**/*.map",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md"
   ],
   "type": "module",
   "sideEffects": false,
@@ -37,13 +45,13 @@
     "access": "public"
   },
   "scripts": {
-    "build": "tsc",
+    "build": "rm -rf dist && tsc",
     "dev": "tsc --watch",
     "lint": "oxlint",
     "format": "oxfmt --check",
     "check-types": "tsc --noEmit",
     "test": "vitest run",
-    "prepublishOnly": "tsc"
+    "prepack": "rm -rf dist && tsc"
   },
   "devDependencies": {
     "@repo/typescript-config": "workspace:*",

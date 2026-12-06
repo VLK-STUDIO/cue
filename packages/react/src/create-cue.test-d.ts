@@ -1,6 +1,6 @@
-import { createElement } from "react";
+import { createElement, type ComponentType } from "react";
 import { expectTypeOf, test } from "vitest";
-import { createCue, scaleStack } from "./index.js";
+import { createCue, type CueBackdropProps } from "./index.js";
 
 test("modal open requires props when the payload has a required key", () => {
   const cue = createCue();
@@ -9,6 +9,8 @@ test("modal open requires props when the payload has a required key", () => {
     (props, ctx) => {
       expectTypeOf(props.organizationName).toBeString();
       ctx.close(true);
+      ctx.onOpenChange(false);
+      ctx.closeStack(false);
       return null;
     },
   );
@@ -27,10 +29,13 @@ test("open can be called with no props when every key is optional", () => {
   note.open({});
 });
 
-test("createCue accepts a replacement scale plugin", () => {
+test("createCue accepts a scale and a backdrop component", () => {
+  const Dim: ComponentType<CueBackdropProps> = () => null;
+
   createCue({
-    scale: scaleStack({ step: 0.25, shift: 20 }),
+    scale: { step: 0.25, shift: 20, fade: 0.5 },
     exitMs: 0,
+    backdrop: Dim,
   });
 
   createCue({ scale: false });

@@ -1,11 +1,11 @@
 ---
 title: UI SDK
-description: Open a UI SDK dialog from Cue, and let Cue keep the stack.
+description: Render a UI SDK dialog inside a Cue frame. Cue keeps the stack.
 ---
 
-Cue opens the overlay and keeps the stack, the backdrop, and the scale. [UI SDK](https://ui-sdk.dev) draws the dialog: the title, the description, focus inside that dialog, and the close button's return value.
+Cue opens the overlay and keeps the stack, the backdrop, and the scale. [UI SDK](https://ui-sdk.dev) draws the dialog: the title, the description, the focus trap, and the close button's return value.
 
-Leave UI SDK's own backdrop out. Cue already has one. Render the content inline, and set `modal={false}` on the dialog so it does not inert the page a second time.
+Leave `DialogBackdrop` out. Cue already has one dim for the stack. Render `DialogContent` with `inline` so the dialog stays inside the frame and scales with it. `modal="trap-focus"` keeps Tab inside the dialog and leaves the dim clickable. `closeOnOutsidePress={false}` so a press on that dim is Cue's, and closes only the front modal.
 
 <Demo>
   <DemoPreview>
@@ -27,7 +27,8 @@ export const shareProject = cue.modal<{ project: string }, boolean>(
   (props, ctx) => (
     <Dialog
       open
-      modal={false}
+      modal="trap-focus"
+      closeOnOutsidePress={false}
       onOpenChange={(next, details) => {
         if (!next) ctx.close(details.returnValue === "copy");
       }}
@@ -45,6 +46,6 @@ export const shareProject = cue.modal<{ project: string }, boolean>(
 
 </Demo>
 
-`open` stays true for as long as Cue has the instance mounted, including the exit. `onOpenChange` reports the close. A `DialogClose` value of `"copy"` resolves the Cue promise as `true`. Cancel, Escape, and the backdrop resolve it as `false`.
+`open` stays set for as long as Cue has the instance mounted, including the exit, so the dialog content is still there while the frame fades. `onOpenChange` reports the close. A `DialogClose` value of `"copy"` resolves the Cue promise as `true`. Cancel and Escape resolve it as `false`.
 
-Cue can still stack another modal on top of this one. UI SDK does not need to know about that stack.
+Cue can still stack another modal on top of this one. The dialog does not need to know about that stack.

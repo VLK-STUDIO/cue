@@ -3,11 +3,11 @@ title: Agents
 description: An agent opens an overlay by the same name the app uses.
 ---
 
-Every overlay has a name. `open` and `close` are the actions. `cue.catalog()` lists the definitions in that environment and which instances are open.
+Every overlay has a name. `open` and `closeAll` are the actions. `cue.catalog()` lists the definitions in that environment and which instances are open.
 
 ```tsx
 cue.catalog();
-// [{ name: "confirm-delete", kind: "modal", actions: ["open", "close"], instances: [] }]
+// [{ name: "confirm-delete", kind: "modal", actions: ["open", "closeAll"], instances: [] }]
 
 const deleted = await confirmDelete.open({ organizationName: "Atlas" });
 confirmDelete.closeAll();

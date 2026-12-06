@@ -1,17 +1,51 @@
 "use client";
 
 import {
+  createElement,
   useEffect,
   useLayoutEffect,
   useRef,
   useState,
   useSyncExternalStore,
+  type ComponentType,
+  type CSSProperties,
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
-import { createEnvironment, type EnvironmentOptions, type InstanceState } from "@vlkoss/cue-core";
-import type { OpenArgs, OverlayHandle, OverlayKind, Pending } from "@vlkoss/cue-core";
-import { focusFirst, trapTab } from "./focus.js";
+import { createEnvironment, type InstanceState, type OverlayKind } from "@vlkoss/cue-core";
+import type { OpenArgs, OverlayHandle, Pending } from "@vlkoss/cue-core";
+
+export type CueBackdropCloseOptions = {
+  /** `last` closes the front modal. `all` closes every open instance. Default `last`. */
+  strategy?: "last" | "all";
+};
+
+export type CueBackdropProps = {
+  /** Whether a contributing instance is still open. Stays mounted with `false` through the exit. */
+  open: boolean;
+  /** Close from the shared backdrop. */
+  close: (options?: CueBackdropCloseOptions) => void;
+};
+
+export type CueBackdrop = ComponentType<CueBackdropProps>;
+
+export type ScaleOptions = {
+  /** How much each modal behind the front one shrinks. Default `0.04`. */
+  step?: number;
+  /** How many pixels each modal behind the front one shifts up. Default `16`. */
+  shift?: number;
+  /** How much opacity each step back loses. Default `0.2`. `0` keeps every modal fully opaque. */
+  fade?: number;
+};
+
+export type CueOptions = {
+  /** Milliseconds an instance stays mounted after it starts closing. Default `200`. */
+  exitMs?: number;
+  /** Shrink, shift, and fade modals behind the front one. `false` leaves every modal full size and fully opaque. */
+  scale?: false | ScaleOptions;
+  /** Shared backdrop. A modal uses this unless its definition passes one of its own. */
+  backdrop?: CueBackdrop;
+};
 
 export type OverlayContext<R = undefined> = {
   /** Whether this instance is open. It stays mounted while it exits. */
@@ -20,6 +54,8 @@ export type OverlayContext<R = undefined> = {
   close: (result?: R) => void;
   /** Close every open instance. This instance resolves with `result`. The others resolve `undefined`. */
   closeStack: (result?: R) => void;
+  /** Report a dialog's open state. `false` closes this instance. */
+  onOpenChange: (isOpen: boolean) => void;
   /** 0 is the front modal. Absent for dialogs, popovers, and exiting modals. */
   depth?: number;
   /** Whether this instance is the front of the stack. */
@@ -38,39 +74,47 @@ export type ProviderProps = {
 };
 
 type DefineOptions = {
-  /** Modal instances contribute the shared backdrop unless this is false. */
-  backdrop?: boolean;
+  /** Modal instances contribute the shared backdrop unless this is `false` or another component. */
+  backdrop?: CueBackdrop | false;
 };
 
-export function createCue(options: EnvironmentOptions = {}) {
-  const environment = createEnvironment(options);
+export function createCue(options: CueOptions = {}) {
+  const environment = createEnvironment({ exitMs: options.exitMs });
   const renderers = new Map<string, OverlayRenderer<never, unknown>>();
+  const backdrops = new Map<string, CueBackdrop>();
+  const scale = options.scale === false ? false : (options.scale ?? {});
 
-  function define<P extends object, R>(
-    kind: OverlayKind,
+  function define<P extends object, R, K extends OverlayKind>(
+    kind: K,
     name: string,
     render: OverlayRenderer<P, R>,
     definition?: DefineOptions,
-  ): OverlayHandle<P, R> {
-    const backdrop = definition?.backdrop ?? kind === "modal";
-    const handle = environment.define<P, R>({ name, kind, backdrop });
+  ): OverlayHandle<P, R> & { kind: K } {
+    const backdrop = definition?.backdrop;
+    const contributes = backdrop === false ? false : backdrop != null || kind === "modal";
+    const handle = environment.define<P, R>({ name, kind, backdrop: contributes });
     renderers.set(name, render as OverlayRenderer<never, unknown>);
+
+    if (backdrop != null && backdrop !== false) {
+      backdrops.set(name, backdrop);
+    } else {
+      backdrops.delete(name);
+    }
 
     function open(...args: OpenArgs<P>): Pending<R> {
       const props = args[0];
       const extras = args[1];
       const active = typeof document === "undefined" ? null : document.activeElement;
-      const anchor = extras?.anchor ?? active;
+      const anchor = extras?.anchor ?? (kind === "popover" ? active : undefined);
 
-      return handle.open(props as P, {
-        restore: extras?.restore ?? active,
-        anchor,
-      });
+      return handle.open(props as P, anchor == null ? undefined : { anchor });
     }
 
     return {
       name: handle.name,
-      kind: handle.kind,
+      get kind() {
+        return handle.kind as K;
+      },
       open,
       closeAll: handle.closeAll,
     };
@@ -88,8 +132,6 @@ export function createCue(options: EnvironmentOptions = {}) {
       environment.getState,
       environment.getState,
     );
-    const restores = useRef(new Map<string, unknown>());
-    const seenOpen = useRef(new Set<string>());
     const active = outletOwner === id;
 
     useLayoutEffect(() => {
@@ -107,44 +149,6 @@ export function createCue(options: EnvironmentOptions = {}) {
     }, [id]);
 
     useEffect(() => {
-      const live = new Set(state.instances.map((instance) => instance.id));
-
-      for (const instance of state.instances) {
-        restores.current.set(instance.id, instance.restore);
-      }
-
-      for (const [id, target] of restores.current) {
-        if (live.has(id)) {
-          continue;
-        }
-
-        restores.current.delete(id);
-
-        if (target instanceof HTMLElement && document.contains(target)) {
-          target.focus();
-        }
-      }
-
-      const newest = state.instances.find(
-        (instance) =>
-          instance.open && instance.presentation.trapFocus && !seenOpen.current.has(instance.id),
-      );
-      seenOpen.current = new Set(
-        state.instances.filter((instance) => instance.open).map((instance) => instance.id),
-      );
-
-      if (!newest) {
-        return;
-      }
-
-      const frame = document.querySelector(`[data-cue-id="${CSS.escape(newest.id)}"]`);
-
-      if (frame instanceof HTMLElement) {
-        focusFirst(frame);
-      }
-    }, [state]);
-
-    useEffect(() => {
       if (!active) {
         return;
       }
@@ -152,21 +156,6 @@ export function createCue(options: EnvironmentOptions = {}) {
       function onKeyDown(event: KeyboardEvent) {
         if (event.key === "Escape" && environment.escape()) {
           event.preventDefault();
-          return;
-        }
-
-        const trap = [...state.instances]
-          .reverse()
-          .find((instance) => instance.open && instance.presentation.trapFocus);
-
-        if (!trap) {
-          return;
-        }
-
-        const frame = document.querySelector(`[data-cue-id="${CSS.escape(trap.id)}"]`);
-
-        if (frame instanceof HTMLElement) {
-          trapTab(event, frame);
         }
       }
 
@@ -177,19 +166,19 @@ export function createCue(options: EnvironmentOptions = {}) {
           return;
         }
 
-        if (target instanceof Element && target.closest("[data-cue-backdrop]")) {
-          return;
-        }
-
-        const top = [...state.instances].reverse().find((instance) => instance.open);
+        const top = [...environment.getState().instances]
+          .reverse()
+          .find((instance) => instance.open);
 
         if (top?.kind !== "popover") {
           return;
         }
 
         const frame = document.querySelector(`[data-cue-id="${CSS.escape(top.id)}"]`);
+        const onBackdrop =
+          target instanceof Element && target.closest("[data-cue-backdrop]") != null;
 
-        if (frame instanceof HTMLElement && frame.contains(target)) {
+        if (!onBackdrop && frame instanceof HTMLElement && frame.contains(target)) {
           return;
         }
 
@@ -214,26 +203,31 @@ export function createCue(options: EnvironmentOptions = {}) {
 
     return (
       <>
-        <div data-cue-app="" inert={state.inert ? true : undefined}>
-          {children}
-        </div>
+        {children}
         {active && target
           ? createPortal(
               <div data-cue-root="">
-                {state.backdrop.mounted ? (
-                  <div
-                    data-cue-backdrop=""
-                    data-open={state.backdrop.open ? "" : undefined}
-                    onPointerDown={(event) => {
-                      event.preventDefault();
-                      environment.backdropPress();
-                    }}
-                  />
-                ) : null}
+                <BackdropView
+                  stateBackdrop={state.backdrop}
+                  source={state.instances.find(
+                    (instance) => instance.id === state.backdrop.sourceId,
+                  )}
+                  custom={backdrops}
+                  fallback={options.backdrop}
+                  onClose={(strategy) => {
+                    if (strategy === "all") {
+                      environment.closeStack();
+                      return;
+                    }
+
+                    environment.backdropPress();
+                  }}
+                />
                 {state.instances.map((instance) => (
                   <Frame
                     key={instance.id}
                     instance={instance}
+                    scale={scale}
                     onClose={(result) => environment.close(instance.id, result)}
                     onCloseStack={(result) => environment.closeStack(instance.id, result)}
                     render={renderers.get(instance.name)}
@@ -274,20 +268,59 @@ export function createCue(options: EnvironmentOptions = {}) {
   };
 }
 
+function BackdropView({
+  stateBackdrop,
+  source,
+  custom,
+  fallback,
+  onClose,
+}: {
+  stateBackdrop: { mounted: boolean; open: boolean };
+  source?: InstanceState;
+  custom: Map<string, CueBackdrop>;
+  fallback?: CueBackdrop;
+  onClose: (strategy: "last" | "all") => void;
+}) {
+  if (!stateBackdrop.mounted) {
+    return null;
+  }
+
+  const backdrop = (source ? custom.get(source.name) : undefined) ?? fallback ?? DefaultBackdrop;
+
+  return createElement(backdrop, {
+    open: stateBackdrop.open,
+    close: (closeOptions) => onClose(closeOptions?.strategy === "all" ? "all" : "last"),
+  });
+}
+
+function DefaultBackdrop({ open, close }: CueBackdropProps) {
+  return (
+    <div
+      data-cue-backdrop=""
+      data-open={open ? "" : undefined}
+      onPointerDown={(event) => {
+        event.preventDefault();
+        close({ strategy: "last" });
+      }}
+    />
+  );
+}
+
 function Frame({
   instance,
+  scale,
   render,
   onClose,
   onCloseStack,
 }: {
   instance: InstanceState;
+  scale: false | ScaleOptions;
   render?: OverlayRenderer<never, unknown>;
   onClose: (result?: unknown) => void;
   onCloseStack: (result?: unknown) => void;
 }) {
-  const data = instance.presentation.data ?? {};
-  const anchorStyle = anchorPosition(instance);
   const nodeRef = useRef<HTMLDivElement>(null);
+  const anchorStyle = useAnchorPosition(instance.anchor, instance.kind);
 
   useLayoutEffect(() => {
     const node = nodeRef.current;
@@ -324,17 +357,19 @@ function Frame({
       data-cue-frame=""
       data-cue-id={instance.id}
       data-kind={instance.kind}
-      data-top={data.top}
-      data-depth={data.depth}
-      role="dialog"
-      aria-modal={instance.kind === "modal" ? true : undefined}
-      tabIndex={-1}
-      style={{ ...instance.presentation.style, ...anchorStyle }}
+      data-top={instance.top ? "" : undefined}
+      data-depth={instance.depth}
+      style={{ ...scaleVars(instance.depth, scale), ...anchorStyle }}
     >
       {render?.(instance.payload as never, {
         open: instance.open,
         close: onClose,
         closeStack: onCloseStack,
+        onOpenChange(isOpen) {
+          if (!isOpen) {
+            onClose();
+          }
+        },
         depth: instance.depth,
         top: instance.top,
       })}
@@ -342,17 +377,49 @@ function Frame({
   );
 }
 
-function anchorPosition(instance: InstanceState) {
-  if (instance.kind !== "popover" || !(instance.anchor instanceof HTMLElement)) {
+function useAnchorPosition(anchor: unknown, kind: OverlayKind) {
+  const [position, setPosition] = useState<{ top: number; left: number } | null>(null);
+
+  useLayoutEffect(() => {
+    if (kind !== "popover" || !(anchor instanceof HTMLElement)) {
+      return;
+    }
+
+    const element = anchor;
+
+    // The anchor's box is only known after layout. Scroll and resize call the same update.
+    function place() {
+      const rect = element.getBoundingClientRect();
+      setPosition({ top: rect.bottom + 8, left: rect.left });
+    }
+
+    place();
+    window.addEventListener("scroll", place, true);
+    window.addEventListener("resize", place);
+
+    return () => {
+      window.removeEventListener("scroll", place, true);
+      window.removeEventListener("resize", place);
+    };
+  }, [anchor, kind]);
+
+  return position ?? {};
+}
+
+function scaleVars(depth: number | undefined, scale: false | ScaleOptions): CSSProperties {
+  if (scale === false || depth === undefined) {
     return {};
   }
 
-  const rect = instance.anchor.getBoundingClientRect();
+  const step = scale.step ?? 0.04;
+  const shift = scale.shift ?? 16;
+  const fade = scale.fade ?? 0.2;
 
   return {
-    top: rect.bottom + 8,
-    left: rect.left,
-  };
+    "--cue-opacity": String(Number(Math.max(0, 1 - depth * fade).toFixed(4))),
+    "--cue-scale": String(1 - depth * step),
+    "--cue-shift": `${-depth * shift}px`,
+  } as CSSProperties;
 }
 
 function isDev() {

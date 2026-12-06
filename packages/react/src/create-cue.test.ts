@@ -1,10 +1,21 @@
-import { createElement, useState } from "react";
+import { createElement, useState, type ComponentType } from "react";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
-import { createCue } from "./index.js";
+import { createEnvironment as fromCore } from "@vlkoss/cue-core";
+import { createEnvironment as fromCue } from "@vlkoss/cue/core";
+import { createCue, type CueBackdropProps } from "./index.js";
 
 afterEach(() => {
   cleanup();
+});
+
+it("re-exports the same environment as @vlkoss/cue-core", () => {
+  expect(fromCue).toBe(fromCore);
+
+  const environment = fromCue();
+  environment.define({ name: "note", kind: "dialog", backdrop: false }).open();
+
+  expect(environment.getState().instances).toHaveLength(1);
 });
 
 it("renders a modal opened from a handler", () => {
@@ -65,13 +76,15 @@ it("closeStack from the front modal closes every open modal", () => {
       "Delete Atlas",
     ),
   );
-  const confirm = cue.modal<{ organizationName: string }, boolean>("confirm-delete", (_props, ctx) =>
-    createElement(
-      "div",
-      null,
-      createElement("button", { type: "button", onClick: () => ctx.close(false) }, "Cancel"),
-      createElement("button", { type: "button", onClick: () => ctx.closeStack(true) }, "Delete"),
-    ),
+  const confirm = cue.modal<{ organizationName: string }, boolean>(
+    "confirm-delete",
+    (_props, ctx) =>
+      createElement(
+        "div",
+        null,
+        createElement("button", { type: "button", onClick: () => ctx.close(false) }, "Cancel"),
+        createElement("button", { type: "button", onClick: () => ctx.closeStack(true) }, "Delete"),
+      ),
   );
 
   render(createElement(cue.Provider));
@@ -119,7 +132,32 @@ it("scales the modal behind the front one", () => {
   const front = frames.find((frame) => frame.dataset.depth === "0");
 
   expect(front?.style.getPropertyValue("--cue-scale")).toBe("1");
+  expect(front?.style.getPropertyValue("--cue-opacity")).toBe("1");
   expect(Number(behind?.style.getPropertyValue("--cue-scale"))).toBeLessThan(1);
+  expect(behind?.style.getPropertyValue("--cue-opacity")).toBe("0.8");
+});
+
+it("hides the sixth stacked modal", () => {
+  const cue = createCue();
+  const layer = cue.modal<{ level: number }>("fade-layer", (props) =>
+    createElement("p", null, `Level ${props.level}`),
+  );
+
+  render(createElement(cue.Provider));
+  act(() => {
+    for (let level = 1; level <= 6; level += 1) {
+      layer.open({ level });
+    }
+  });
+
+  const frames = [...document.querySelectorAll<HTMLElement>("[data-cue-frame]")];
+  const opacityAt = (depth: string) =>
+    frames.find((frame) => frame.dataset.depth === depth)?.style.getPropertyValue("--cue-opacity");
+
+  expect(opacityAt("0")).toBe("1");
+  expect(opacityAt("1")).toBe("0.8");
+  expect(opacityAt("4")).toBe("0.2");
+  expect(opacityAt("5")).toBe("0");
 });
 
 it("closes the front modal on escape", () => {
@@ -140,39 +178,7 @@ it("closes the front modal on escape", () => {
   expect(document.querySelector("[data-depth='0']")?.textContent).toContain("Settings");
 });
 
-it("moves focus into a modal and returns it to the opener", async () => {
-  const cue = createCue({ exitMs: 0 });
-  const note = cue.modal("note", (_props, ctx) =>
-    createElement("button", { type: "button", onClick: () => ctx.close() }, "Done"),
-  );
-
-  const view = render(
-    createElement(
-      cue.Provider,
-      null,
-      createElement("button", { type: "button", onClick: () => note.open() }, "Open"),
-    ),
-  );
-  const opener = view.getByRole("button", { name: "Open" });
-
-  act(() => {
-    opener.focus();
-    opener.click();
-  });
-
-  expect(document.activeElement).toBe(screen.getByRole("button", { name: "Done" }));
-
-  act(() => {
-    screen.getByRole("button", { name: "Done" }).click();
-  });
-  await act(async () => {
-    await new Promise((resolve) => setTimeout(resolve, 0));
-  });
-
-  expect(document.activeElement).toBe(opener);
-});
-
-it("makes the page inert while a modal is open", () => {
+it("renders a frame without a dialog role and leaves the page interactive", () => {
   const cue = createCue();
   const note = cue.modal("note", () => createElement("p", null, "Note"));
 
@@ -184,7 +190,292 @@ it("makes the page inert while a modal is open", () => {
     note.open();
   });
 
-  expect(view.container.querySelector("[data-cue-app]")?.hasAttribute("inert")).toBe(true);
+  expect(document.querySelector("[data-cue-frame]")?.getAttribute("role")).toBeNull();
+  expect(view.getByRole("button", { name: "Page" }).closest("[inert]")).toBeNull();
+});
+
+it("closes a modal when onOpenChange reports false", () => {
+  const cue = createCue();
+  const note = cue.modal("note", (_props, ctx) =>
+    createElement("button", { type: "button", onClick: () => ctx.onOpenChange(false) }, "Dismiss"),
+  );
+
+  render(createElement(cue.Provider));
+  act(() => {
+    note.open();
+  });
+  act(() => {
+    screen.getByRole("button", { name: "Dismiss" }).click();
+  });
+
+  expect(document.querySelector("[data-cue-frame]")?.hasAttribute("data-open")).toBe(false);
+});
+
+it("renders the default dim and closes the front modal when it is pressed", () => {
+  const cue = createCue();
+  const settings = cue.modal("settings", () => createElement("p", null, "Settings"));
+  const confirm = cue.modal("confirm-delete", () => createElement("p", null, "Confirm"));
+
+  render(createElement(cue.Provider));
+  act(() => {
+    settings.open();
+    confirm.open();
+  });
+
+  const dim = document.querySelector("[data-cue-backdrop]");
+  expect(dim).toBeTruthy();
+
+  act(() => {
+    if (dim) fireEvent.pointerDown(dim);
+  });
+
+  expect(document.querySelector("[data-depth='0']")?.textContent).toContain("Settings");
+});
+
+it("uses a definition backdrop, and a front opt-out keeps the lower one", () => {
+  const Lower: ComponentType<CueBackdropProps> = ({ open }) =>
+    createElement("div", { "data-lower": open ? "open" : "closed" });
+  const Upper: ComponentType<CueBackdropProps> = ({ open }) =>
+    createElement("div", { "data-upper": open ? "open" : "closed" });
+  const cue = createCue();
+  const settings = cue.modal("settings", () => createElement("p", null, "Settings"), {
+    backdrop: Lower,
+  });
+  const confirm = cue.modal("confirm-delete", () => createElement("p", null, "Confirm"), {
+    backdrop: Upper,
+  });
+  const picker = cue.modal("picker", () => createElement("p", null, "Picker"), {
+    backdrop: false,
+  });
+
+  render(createElement(cue.Provider));
+  act(() => {
+    settings.open();
+    confirm.open();
+  });
+
+  expect(document.querySelector("[data-upper]")).toBeTruthy();
+  expect(document.querySelector("[data-lower]")).toBeNull();
+
+  act(() => {
+    picker.open();
+  });
+
+  expect(document.querySelector("[data-upper]")).toBeTruthy();
+  expect(document.querySelector("[data-lower]")).toBeNull();
+});
+
+it("closes every open instance when the backdrop asks for all", () => {
+  const Dim: ComponentType<CueBackdropProps> = ({ close }) =>
+    createElement("button", { type: "button", onClick: () => close({ strategy: "all" }) }, "Dim");
+  const cue = createCue({ backdrop: Dim });
+  const settings = cue.modal("settings", () => createElement("p", null, "Settings"));
+  const confirm = cue.modal("confirm-delete", () => createElement("p", null, "Confirm"));
+
+  render(createElement(cue.Provider));
+  act(() => {
+    settings.open();
+    confirm.open();
+  });
+  act(() => {
+    screen.getByRole("button", { name: "Dim" }).click();
+  });
+
+  expect(
+    [...document.querySelectorAll("[data-cue-frame]")].every(
+      (frame) => !frame.hasAttribute("data-open"),
+    ),
+  ).toBe(true);
+});
+
+it("omits scale variables when scale is off and applies a custom step", () => {
+  const flat = createCue({ scale: false });
+  const steep = createCue({ scale: { step: 0.25, shift: 20 } });
+  const flatSettings = flat.modal("flat-settings", () =>
+    createElement("button", { type: "button", onClick: () => flatConfirm.open() }, "Flat delete"),
+  );
+  const flatConfirm = flat.modal("flat-confirm", () => createElement("p", null, "Flat confirm"));
+  const steepSettings = steep.modal("steep-settings", () =>
+    createElement("button", { type: "button", onClick: () => steepConfirm.open() }, "Steep delete"),
+  );
+  const steepConfirm = steep.modal("steep-confirm", () =>
+    createElement("p", null, "Steep confirm"),
+  );
+
+  const view = render(
+    createElement(
+      "div",
+      null,
+      createElement(
+        flat.Provider,
+        null,
+        createElement("button", { type: "button", onClick: () => flatSettings.open() }, "Flat"),
+      ),
+      createElement(
+        steep.Provider,
+        null,
+        createElement("button", { type: "button", onClick: () => steepSettings.open() }, "Steep"),
+      ),
+    ),
+  );
+
+  act(() => {
+    view.getByRole("button", { name: "Flat" }).click();
+  });
+  act(() => {
+    screen.getByRole("button", { name: "Flat delete" }).click();
+  });
+  act(() => {
+    view.getByRole("button", { name: "Steep" }).click();
+  });
+  act(() => {
+    screen.getByRole("button", { name: "Steep delete" }).click();
+  });
+
+  const frames = [...document.querySelectorAll<HTMLElement>("[data-cue-frame]")];
+  const flatBehind = frames.find((frame) => frame.textContent?.includes("Flat delete"));
+  const steepBehind = frames.find((frame) => frame.textContent?.includes("Steep delete"));
+
+  expect(flatBehind?.style.getPropertyValue("--cue-scale")).toBe("");
+  expect(flatBehind?.style.getPropertyValue("--cue-opacity")).toBe("");
+  expect(steepBehind?.style.getPropertyValue("--cue-scale")).toBe("0.75");
+  expect(steepBehind?.style.getPropertyValue("--cue-shift")).toBe("-20px");
+  expect(steepBehind?.style.getPropertyValue("--cue-opacity")).toBe("0.8");
+});
+
+it("keeps stacked modals opaque when fade is 0 and fades faster with a larger fade", () => {
+  const solid = createCue({ scale: { fade: 0 } });
+  const quick = createCue({ scale: { fade: 0.5 } });
+  const solidBack = solid.modal("solid-back", () =>
+    createElement("button", { type: "button", onClick: () => solidFront.open() }, "Solid back"),
+  );
+  const solidFront = solid.modal("solid-front", () => createElement("p", null, "Solid front"));
+  const quickBack = quick.modal("quick-back", () =>
+    createElement("button", { type: "button", onClick: () => quickFront.open() }, "Quick back"),
+  );
+  const quickFront = quick.modal("quick-front", () => createElement("p", null, "Quick front"));
+
+  const view = render(
+    createElement(
+      "div",
+      null,
+      createElement(
+        solid.Provider,
+        null,
+        createElement("button", { type: "button", onClick: () => solidBack.open() }, "Solid"),
+      ),
+      createElement(
+        quick.Provider,
+        null,
+        createElement("button", { type: "button", onClick: () => quickBack.open() }, "Quick"),
+      ),
+    ),
+  );
+
+  act(() => {
+    view.getByRole("button", { name: "Solid" }).click();
+  });
+  act(() => {
+    screen.getByRole("button", { name: "Solid back" }).click();
+  });
+  act(() => {
+    view.getByRole("button", { name: "Quick" }).click();
+  });
+  act(() => {
+    screen.getByRole("button", { name: "Quick back" }).click();
+  });
+
+  const frames = [...document.querySelectorAll<HTMLElement>("[data-cue-frame]")];
+  const solidBehind = frames.find((frame) => frame.textContent?.includes("Solid back"));
+  const quickBehind = frames.find((frame) => frame.textContent?.includes("Quick back"));
+
+  expect(solidBehind?.style.getPropertyValue("--cue-opacity")).toBe("1");
+  expect(solidBehind?.style.getPropertyValue("--cue-scale")).toBe("0.96");
+  expect(quickBehind?.style.getPropertyValue("--cue-opacity")).toBe("0.5");
+});
+
+it("leaves a dialog without a dim", () => {
+  const cue = createCue();
+  const note = cue.dialog("note", () => createElement("p", null, "Note"));
+
+  render(createElement(cue.Provider));
+  act(() => {
+    note.open();
+  });
+
+  expect(document.querySelector("[data-cue-backdrop]")).toBeNull();
+  expect(document.body.textContent).toContain("Note");
+});
+
+it("moves a popover when its anchor scrolls", () => {
+  const cue = createCue();
+  const menu = cue.popover("menu", () => createElement("p", null, "Menu"));
+  const view = render(
+    createElement(cue.Provider, null, createElement("button", { type: "button" }, "Page")),
+  );
+  const button = view.getByRole("button", { name: "Page" });
+
+  function rect(bottom: number, left: number): DOMRect {
+    return {
+      bottom,
+      left,
+      top: bottom - 10,
+      right: left + 10,
+      width: 10,
+      height: 10,
+      x: left,
+      y: bottom - 10,
+      toJSON() {
+        return {};
+      },
+    };
+  }
+
+  button.getBoundingClientRect = () => rect(40, 12);
+
+  act(() => {
+    menu.open(undefined, { anchor: button });
+  });
+
+  const frame = () => document.querySelector<HTMLElement>("[data-kind='popover']");
+
+  expect(frame()?.style.top).toBe("48px");
+  expect(frame()?.style.left).toBe("12px");
+
+  button.getBoundingClientRect = () => rect(90, 30);
+  act(() => {
+    window.dispatchEvent(new Event("scroll"));
+  });
+
+  expect(frame()?.style.top).toBe("98px");
+  expect(frame()?.style.left).toBe("30px");
+});
+
+it("closes a popover when the dim is pressed and leaves the modal open", async () => {
+  const cue = createCue();
+  const settings = cue.modal("settings", () => createElement("p", null, "Settings"));
+  const menu = cue.popover("menu", () => createElement("p", null, "Menu"));
+
+  render(createElement(cue.Provider));
+  act(() => {
+    settings.open();
+    menu.open();
+  });
+  await act(async () => {
+    await new Promise((resolve) =>
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve(undefined))),
+    );
+  });
+
+  const dim = document.querySelector("[data-cue-backdrop]");
+
+  act(() => {
+    if (dim) fireEvent.pointerDown(dim);
+  });
+
+  expect(document.querySelector("[data-kind='popover']")?.hasAttribute("data-open")).toBe(false);
+  expect(document.querySelector("[data-kind='modal']")?.hasAttribute("data-open")).toBe(true);
+  expect(document.body.textContent).toContain("Settings");
 });
 
 it("closes a popover on an outside press without activating the modal under it", () => {

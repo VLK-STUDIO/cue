@@ -1,9 +1,9 @@
 ---
 title: Kinds
-description: Modals block the page, dialogs float beside it, popovers anchor to an element.
+description: Modals join the stack, dialogs float, popovers anchor to an element.
 ---
 
-`createCue()` installs all three. Each definition picks one kind.
+`createCue()` installs all three. Each definition picks one kind. The frame positions the overlay. The card you render inside it owns focus and its accessible name.
 
 <Demo>
   <DemoPreview>
@@ -43,19 +43,21 @@ export const menu = cue.popover<{}, "rename" | "archive">("menu", (_props, ctx) 
 
 <button type="button" onClick={(event) => menu.open(undefined, { anchor: event.currentTarget })}>
   Popover
-</button>
+</button>;
 ```
 
 </Demo>
 
-A modal makes the rest of the page inert and traps focus. Escape closes the front instance, then focus returns to the element that was active at `open`. A call from `fetchProject` has no element to restore.
+A modal contributes the shared backdrop and joins the scale stack. Escape closes the front instance. A press on the dim closes the front modal.
 
-A dialog uses the same frame and does not dim the page.
+A dialog uses the same frame and does not dim the page. The page still takes input.
 
-A popover reads `anchor` from `open`. An outside press closes that popover and does not fall through onto a modal underneath it.
+A popover reads `anchor` from `open`. Cue places the frame under that element and follows it when the page scrolls. An outside press closes that popover and does not fall through onto a modal underneath it.
 
-Pass `{ backdrop: false }` on a modal when a lower modal should keep the dim.
+Pass `{ backdrop: false }` on a modal when a lower modal should keep the dim. Pass a component when this modal should replace the environment's dim.
 
 ```tsx
 export const picker = cue.modal("picker", render, { backdrop: false });
 ```
+
+A plain card gets the stack and the dim. Render a dialog inside the frame when the overlay needs a focus trap or a scroll lock. See [UI SDK](/docs/ui-sdk).

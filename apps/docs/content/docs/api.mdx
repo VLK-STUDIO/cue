@@ -10,11 +10,16 @@ Creates one Cue environment. The returned instance is the only place that define
 ```tsx
 const cue = createCue({
   exitMs: 200,
-  scale: scaleStack({ step: 0.04, shift: 16 }),
+  scale: { step: 0.04, shift: 16, fade: 0.2 },
+  backdrop: Dim,
 });
 ```
 
-`exitMs` is how long an instance stays mounted after it starts closing. Default `200`. Plugin slots are `stack`, `backdrop`, `scale`, `dismiss`, and `focus`. Pass `false` to remove one. See [Plugins](/docs/plugins).
+`exitMs` is how long an instance stays mounted after it starts closing. Default `200`.
+
+`scale` shrinks, shifts, and fades each modal behind the front one. Default step `0.04`, default shift `16`, default fade `0.2`. With that fade, the modal directly behind is at four fifths and the sixth is gone. `fade: 0` keeps every modal fully opaque. `false` turns the shrink, the shift, and the fade off. See [Stacking](/docs/stacking).
+
+`backdrop` is the shared dim. Omit it to use the default from the stylesheet. A definition can replace it or opt out.
 
 ## `cue.modal`, `cue.dialog`, `cue.popover`
 
@@ -22,20 +27,24 @@ const cue = createCue({
 const handle = cue.modal<Payload, Result>(name, render, options?);
 ```
 
-`name` is required and unique in the environment. `render` receives the payload and a context:
+`name` is required and unique in the environment. Defining the same name again updates that handle's kind and backdrop. `render` receives the payload and a context:
 
 ```tsx
 type OverlayContext<Result> = {
   open: boolean;
   close: (result?: Result) => void;
+  closeStack: (result?: Result) => void;
+  onOpenChange: (isOpen: boolean) => void;
   depth?: number;
   top: boolean;
 };
 ```
 
-`open` stays `true` until `close`. It stays mounted, with `open` set to `false`, for `exitMs`.
+`open` on the context stays `true` until `close`. The instance stays mounted, with `open` set to `false`, for `exitMs`.
 
-`options.backdrop` defaults to `true` for a modal and `false` for a dialog or popover. A modal with `backdrop: false` does not contribute the shared dim.
+`onOpenChange(false)` closes this instance. Wire it to a dialog that reports dismissal.
+
+`options.backdrop` defaults to the environment dim for a modal, and to no dim for a dialog or a popover. Pass `false` so this instance does not contribute. Pass a component to replace the dim while this instance is the front contributor.
 
 `cue.dialog` and `cue.popover` take the same arguments.
 
@@ -49,7 +58,7 @@ pending.close(false);
 
 `open` returns a promise of `Result | undefined`. The promise has `close`. If every payload key is optional, `open()` can be called with no payload.
 
-`open(props, { anchor, restore })` records an element. Popovers position from `anchor`. Focus returns to `restore` when the instance is removed. When you omit them, Cue uses `document.activeElement` at the call.
+`open(props, { anchor })` places a popover under that element. When a popover omits `anchor`, Cue uses `document.activeElement` at the call. The frame follows the anchor on scroll and on resize.
 
 ## `ctx.close` and `ctx.closeStack`
 
@@ -66,6 +75,12 @@ pending.close(false);
 
 Cancel leaves whatever is behind this overlay. Delete clears the stack.
 
+## Dismissal
+
+Escape closes the front instance, whatever its kind. A press on the shared dim closes the front modal. An outside press closes the front popover and does not activate whatever is under it.
+
+Cue's frame places the stack. The card traps focus, names the overlay, and locks scroll.
+
 ## `handle.closeAll`
 
 Closes every live instance of that definition. Each pending `open` resolves with the value you pass, or `undefined`.
@@ -78,12 +93,18 @@ Closes every live instance of that definition. Each pending `open` resolves with
 
 Portals the backdrop and the frames to `document.body`, or to `container`. A second provider for the same environment renders children only and warns in development. Unmounting the provider resolves pending `open` calls as `undefined` and clears the stack.
 
-While a modal is open, the provider marks the page inert. The frames sit outside that inert region.
-
 ## `cue.catalog`
 
 ```tsx
 cue.catalog();
 ```
 
-Returns `{ name, kind, actions, instances }[]`. `actions` is `open` and `close`. `instances` includes overlays that are still exiting.
+Returns `{ name, kind, actions, instances }[]`. `actions` is `open` and `closeAll`. `instances` includes overlays that are still exiting.
+
+## `@vlkoss/cue/core`
+
+The environment, re-exported from `@vlkoss/cue-core`. A React file can import it from the package it already installed. Another renderer depends on `@vlkoss/cue-core` directly.
+
+```ts
+import { createEnvironment } from "@vlkoss/cue/core";
+```

@@ -1,12 +1,10 @@
 export { createEnvironment } from "./environment.js";
-export { scaleStack } from "./plugins.js";
 export type {
   BackdropState,
   CatalogEntry,
-  CuePlugin,
+  DefineInput,
   EnvironmentOptions,
   EnvironmentState,
-  InstancePatch,
   InstanceState,
   InstanceView,
   OpenArgs,
@@ -14,5 +12,4 @@ export type {
   OverlayHandle,
   OverlayKind,
   Pending,
-  PluginName,
 } from "./types.js";

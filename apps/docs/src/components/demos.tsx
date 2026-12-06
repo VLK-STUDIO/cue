@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { createCue } from "@vlkoss/cue";
+import { Sheet } from "./overlays";
 import { confirmDelete, menu, note, settings, shareProject, stackLayer } from "./overlays";
 
 export function LandingStage() {
@@ -93,6 +95,60 @@ export function StackingDemo() {
     >
       Open a modal
     </button>
+  );
+}
+
+const steepCue = createCue({ scale: { step: 0.08, shift: 28, fade: 0.2 } });
+const solidCue = createCue({ scale: { fade: 0 } });
+const flatCue = createCue({ scale: false });
+
+function scaledPair(environment: ReturnType<typeof createCue>, name: string) {
+  const back = environment.modal(`${name}-back`, (_props, ctx) => (
+    <Sheet title="Behind" onClose={() => ctx.close()}>
+      <p>This card is under the next one.</p>
+      <div className="cue-actions">
+        <button type="button" onClick={() => front.open()}>
+          Open front
+        </button>
+      </div>
+    </Sheet>
+  ));
+  const front = environment.modal(`${name}-front`, (_props, ctx) => (
+    <Sheet title="Front" onClose={() => ctx.close()}>
+      <p>Look at the card behind this one.</p>
+    </Sheet>
+  ));
+
+  return back;
+}
+
+const steepBack = scaledPair(steepCue, "steep");
+const solidBack = scaledPair(solidCue, "solid");
+const flatBack = scaledPair(flatCue, "flat");
+
+export function ScaleDemo() {
+  return (
+    <div className="om-actions">
+      <steepCue.Provider>
+        <button
+          type="button"
+          className="om-button om-button-primary"
+          onClick={() => steepBack.open()}
+        >
+          Steep
+        </button>
+      </steepCue.Provider>
+      <solidCue.Provider>
+        <button type="button" className="om-button" onClick={() => solidBack.open()}>
+          No fade
+        </button>
+      </solidCue.Provider>
+      <flatCue.Provider>
+        <button type="button" className="om-button" onClick={() => flatBack.open()}>
+          Flat
+        </button>
+      </flatCue.Provider>
+    </div>
   );
 }
 

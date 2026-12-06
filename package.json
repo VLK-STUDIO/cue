@@ -11,13 +11,15 @@
     "check-types": "turbo run check-types",
     "test": "turbo run test",
     "changeset": "changeset",
-    "version-packages": "changeset version",
-    "release": "turbo run build --filter=@vlkoss/cue && changeset publish",
+    "version-packages": "changeset version && pnpm install --lockfile-only",
+    "check:release": "node scripts/check-release-workflow.mjs",
+    "test:distribution": "node scripts/test-distribution.mjs",
+    "test:versioning": "node scripts/test-versioning.mjs",
     "registry:build": "pnpm dlx shadcn@latest build --output apps/docs/public/r"
   },
   "devDependencies": {
     "@changesets/changelog-github": "^1.0.1",
-    "@changesets/cli": "^3.0.2",
+    "@changesets/cli": "3.1.0",
     "oxfmt": "^0.66.0",
     "oxlint": "^1.81.0",
     "railway": "^3.11.0",

@@ -6,11 +6,8 @@
     "---Overlays---",
     "kinds",
     "stacking",
-    "---Extend---",
-    "plugins",
-    "agents",
-    "---Integration---",
     "ui-sdk",
+    "agents",
     "---API---",
     "api"
   ]

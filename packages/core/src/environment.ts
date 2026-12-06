@@ -1,18 +1,14 @@
-import { backdropPlugin, dismissPlugin, focusPlugin, scalePlugin, stackPlugin } from "./plugins.js";
 import type {
   BackdropState,
   CatalogEntry,
-  CuePlugin,
+  DefineInput,
   EnvironmentOptions,
   EnvironmentState,
-  InstancePatch,
   InstanceView,
   OpenArgs,
   OverlayHandle,
   OverlayKind,
   Pending,
-  PluginName,
-  PluginPresent,
 } from "./types.js";
 
 type InternalInstance = {
@@ -21,7 +17,6 @@ type InternalInstance = {
   kind: OverlayKind;
   payload: unknown;
   open: boolean;
-  restore: unknown;
   anchor: unknown;
   backdrop: boolean;
   settle: (result: unknown) => void;
@@ -33,21 +28,10 @@ type Definition = {
   backdrop: boolean;
 };
 
-const pluginSlots: PluginName[] = ["stack", "backdrop", "scale", "dismiss", "focus"];
-
-const builtin: Record<PluginName, CuePlugin> = {
-  stack: stackPlugin,
-  backdrop: backdropPlugin,
-  scale: scalePlugin,
-  dismiss: dismissPlugin,
-  focus: focusPlugin,
-};
-
 export type Environment = ReturnType<typeof createEnvironment>;
 
 export function createEnvironment(options: EnvironmentOptions = {}) {
   const exitMs = options.exitMs ?? 200;
-  const plugins = resolvePlugins(options);
   let instances: InternalInstance[] = [];
   let nextId = 0;
   const definitions: Definition[] = [];
@@ -55,22 +39,6 @@ export function createEnvironment(options: EnvironmentOptions = {}) {
   const timeouts = new Map<string, ReturnType<typeof setTimeout>>();
   let owner: symbol | null = null;
   let snapshot = compute();
-
-  function resolvePlugins(source: EnvironmentOptions) {
-    const resolved: CuePlugin[] = [];
-
-    for (const name of pluginSlots) {
-      const override = source[name];
-
-      if (override === false) {
-        continue;
-      }
-
-      resolved.push(override ?? builtin[name]);
-    }
-
-    return resolved;
-  }
 
   function views(): InstanceView[] {
     const openModals = instances.filter((instance) => instance.open && instance.kind === "modal");
@@ -96,51 +64,17 @@ export function createEnvironment(options: EnvironmentOptions = {}) {
     });
   }
 
-  function present(list: readonly InstanceView[]) {
-    const patches: Record<string, InstancePatch> = {};
-    let backdrop: BackdropState = { mounted: false, open: false };
-    let inert = false;
-
-    for (const plugin of plugins) {
-      const result = plugin.present?.(list);
-
-      if (!result) {
-        continue;
-      }
-
-      applyPresent(result, patches, (nextBackdrop, nextInert) => {
-        if (nextBackdrop.mounted !== undefined) {
-          backdrop = { ...backdrop, mounted: nextBackdrop.mounted };
-        }
-
-        if (nextBackdrop.open !== undefined) {
-          backdrop = { ...backdrop, open: nextBackdrop.open };
-        }
-
-        if (nextInert !== undefined) {
-          inert = nextInert;
-        }
-      });
-    }
-
-    return { patches, backdrop, inert };
-  }
-
   function compute(): EnvironmentState {
     const list = views();
-    const { patches, backdrop, inert } = present(list);
 
     return {
-      backdrop,
-      inert,
+      backdrop: resolveBackdrop(list),
       instances: list.map((view) => {
         const internal = instances.find((instance) => instance.id === view.id);
 
         return {
           ...view,
-          restore: internal?.restore,
           anchor: internal?.anchor,
-          presentation: patches[view.id] ?? {},
         };
       }),
     };
@@ -200,42 +134,31 @@ export function createEnvironment(options: EnvironmentOptions = {}) {
     return true;
   }
 
-  function askPlugins(
-    read: (plugin: CuePlugin, list: readonly InstanceView[]) => string | undefined,
-  ) {
-    const list = views();
-
-    for (const plugin of plugins) {
-      const id = read(plugin, list);
-
-      if (id !== undefined && requestClose(id)) {
-        return true;
-      }
-    }
-
-    return false;
-  }
-
   const handles = new Map<string, OverlayHandle<object, unknown>>();
 
-  function define<P extends object = {}, R = undefined>(definition: {
-    name: string;
-    kind: OverlayKind;
-    backdrop: boolean;
-  }): OverlayHandle<P, R> {
+  function define<P extends object = {}, R = undefined>(
+    definition: DefineInput,
+  ): OverlayHandle<P, R> {
     const existing = definitions.find((item) => item.name === definition.name);
+    const stored = handles.get(definition.name);
 
-    if (existing) {
+    if (existing && stored) {
       existing.kind = definition.kind;
       existing.backdrop = definition.backdrop;
-      return handles.get(definition.name) as OverlayHandle<P, R>;
+      stored.kind = definition.kind;
+      return stored as OverlayHandle<P, R>;
     }
 
-    definitions.push(definition);
+    definitions.push({ ...definition });
+
+    function liveDefinition() {
+      return definitions.find((item) => item.name === definition.name) ?? definition;
+    }
 
     function open(...args: OpenArgs<P>): Pending<R> {
       const props = args[0];
       const extras = args[1];
+      const live = liveDefinition();
       const id = String(++nextId);
       let resolveResult: (result: R | undefined) => void = () => {};
       const promise = new Promise<R | undefined>((resolve) => {
@@ -261,12 +184,11 @@ export function createEnvironment(options: EnvironmentOptions = {}) {
         {
           id,
           name: definition.name,
-          kind: definition.kind,
+          kind: live.kind,
           payload: props ?? {},
           open: true,
-          restore: extras?.restore ?? null,
-          anchor: extras?.anchor ?? extras?.restore ?? null,
-          backdrop: definition.backdrop,
+          anchor: extras?.anchor ?? null,
+          backdrop: live.backdrop,
           settle,
         },
       ];
@@ -283,7 +205,7 @@ export function createEnvironment(options: EnvironmentOptions = {}) {
       }
     }
 
-    const handle = {
+    const handle: OverlayHandle<P, R> = {
       name: definition.name,
       kind: definition.kind,
       open,
@@ -298,7 +220,7 @@ export function createEnvironment(options: EnvironmentOptions = {}) {
     return definitions.map((definition) => ({
       name: definition.name,
       kind: definition.kind,
-      actions: ["open", "close"],
+      actions: ["open", "closeAll"],
       instances: instances
         .filter((instance) => instance.name === definition.name)
         .map((instance) => ({ id: instance.id, open: instance.open })),
@@ -347,13 +269,17 @@ export function createEnvironment(options: EnvironmentOptions = {}) {
   }
 
   function closeStack(sourceId?: string, result?: unknown) {
-    for (const instance of [...instances]) {
+    for (const instance of instances) {
       if (!instance.open) {
         continue;
       }
 
       requestClose(instance.id, instance.id === sourceId ? result : undefined);
     }
+  }
+
+  function topOpen() {
+    return [...instances].reverse().find((instance) => instance.open);
   }
 
   return {
@@ -367,27 +293,46 @@ export function createEnvironment(options: EnvironmentOptions = {}) {
     getOwner,
     close,
     closeStack,
-    escape: () => askPlugins((plugin, list) => plugin.escape?.(list)),
-    backdropPress: () => askPlugins((plugin, list) => plugin.backdropPress?.(list)),
-    outside: (instanceId: string) =>
-      askPlugins((plugin, list) => plugin.outsidePress?.(list, instanceId)),
+    escape: () => {
+      const top = topOpen();
+      return top ? requestClose(top.id) : false;
+    },
+    backdropPress: () => {
+      const modal = [...instances]
+        .reverse()
+        .find((instance) => instance.open && instance.kind === "modal");
+
+      return modal ? requestClose(modal.id) : false;
+    },
+    outside: (instanceId: string) => {
+      const instance = instances.find((item) => item.id === instanceId);
+
+      if (!instance?.open || instance.kind !== "popover") {
+        return false;
+      }
+
+      return requestClose(instance.id);
+    },
   };
 }
 
-function applyPresent(
-  result: PluginPresent,
-  patches: Record<string, InstancePatch>,
-  assign: (backdrop: { mounted?: boolean; open?: boolean }, inert: boolean | undefined) => void,
-) {
-  assign(result.backdrop ?? {}, result.inert);
+function resolveBackdrop(instances: readonly InstanceView[]): BackdropState {
+  const open = instances.filter((instance) => instance.open);
+  const pool = open.length > 0 ? open : instances;
 
-  for (const [id, patch] of Object.entries(result.instances ?? {})) {
-    const current = patches[id] ?? {};
+  for (let index = pool.length - 1; index >= 0; index -= 1) {
+    const instance = pool[index];
 
-    patches[id] = {
-      style: { ...current.style, ...patch.style },
-      data: { ...current.data, ...patch.data },
-      trapFocus: patch.trapFocus ?? current.trapFocus,
+    if (!instance?.backdrop) {
+      continue;
+    }
+
+    return {
+      mounted: true,
+      open: open.some((item) => item.backdrop),
+      sourceId: instance.id,
     };
   }
+
+  return { mounted: false, open: false };
 }

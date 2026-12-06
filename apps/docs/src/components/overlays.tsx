@@ -68,7 +68,11 @@ export const settings = cue.modal("settings", (_props, ctx) => (
   <Sheet title="Settings" onClose={() => ctx.close()}>
     <p>Atlas keeps its current plan, seats, and billing email.</p>
     <div className="cue-actions">
-      <button type="button" data-tone="danger" onClick={() => confirmDelete.open({ organizationName: "Atlas" })}>
+      <button
+        type="button"
+        data-tone="danger"
+        onClick={() => confirmDelete.open({ organizationName: "Atlas" })}
+      >
         Delete Atlas…
       </button>
     </div>
@@ -98,26 +102,30 @@ export const note = cue.dialog("note", (_props, ctx) => (
   </Sheet>
 ));
 
-export const shareProject = cue.modal<{ project: string }, boolean>("share-project", (props, ctx) => (
-  <Dialog
-    open
-    modal={false}
-    onOpenChange={(next, details) => {
-      if (!next) ctx.close(details.returnValue === "copy");
-    }}
-  >
-    <DialogContent inline className="cue-sheet">
-      <DialogTitle>Share {props.project}</DialogTitle>
-      <DialogDescription>Anyone with the link can view this project.</DialogDescription>
-      <div className="cue-actions">
-        <DialogClose value="cancel">Cancel</DialogClose>
-        <DialogClose value="copy" data-tone="danger">
-          Copy link
-        </DialogClose>
-      </div>
-    </DialogContent>
-  </Dialog>
-));
+export const shareProject = cue.modal<{ project: string }, boolean>(
+  "share-project",
+  (props, ctx) => (
+    <Dialog
+      open
+      modal="trap-focus"
+      closeOnOutsidePress={false}
+      onOpenChange={(next, details) => {
+        if (!next) ctx.close(details.returnValue === "copy");
+      }}
+    >
+      <DialogContent inline className="cue-sheet">
+        <DialogTitle>Share {props.project}</DialogTitle>
+        <DialogDescription>Anyone with the link can view this project.</DialogDescription>
+        <div className="cue-actions">
+          <DialogClose value="cancel">Cancel</DialogClose>
+          <DialogClose value="copy" data-tone="danger">
+            Copy link
+          </DialogClose>
+        </div>
+      </DialogContent>
+    </Dialog>
+  ),
+);
 
 export const menu = cue.popover<{}, "rename" | "archive">("menu", (_props, ctx) => (
   <>

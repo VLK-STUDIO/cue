@@ -1,11 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createEnvironment, scaleStack } from "./index.js";
-
-function styleOf(environment: ReturnType<typeof createEnvironment>, name: string) {
-  const instance = environment.getState().instances.find((item) => item.name === name && item.open);
-
-  return instance?.presentation.style ?? {};
-}
+import { createEnvironment } from "./index.js";
 
 describe("open", () => {
   it("resolves with the value passed to close", async () => {
@@ -34,7 +28,7 @@ describe("open", () => {
 });
 
 describe("stack", () => {
-  it("scales the front modal to 1 and the modal behind it down", () => {
+  it("puts the front modal at depth 0 and the one behind it at depth 1", () => {
     const environment = createEnvironment();
     const settings = environment.define({ name: "settings", kind: "modal", backdrop: true });
     const confirm = environment.define({ name: "confirm-delete", kind: "modal", backdrop: true });
@@ -42,35 +36,39 @@ describe("stack", () => {
     settings.open();
     confirm.open();
 
-    const front = styleOf(environment, "confirm-delete");
-    const behind = styleOf(environment, "settings");
+    const state = environment.getState();
 
-    expect(front["--cue-scale"]).toBe("1");
-    expect(Number(behind["--cue-scale"])).toBeLessThan(1);
-    expect(behind["--cue-shift"]).not.toBe("0px");
-    expect(environment.getState().instances.find((item) => item.name === "settings")?.depth).toBe(
-      1,
-    );
-    expect(
-      environment.getState().instances.find((item) => item.name === "confirm-delete")?.top,
-    ).toBe(true);
+    expect(state.instances.find((item) => item.name === "confirm-delete")).toMatchObject({
+      depth: 0,
+      top: true,
+    });
+    expect(state.instances.find((item) => item.name === "settings")).toMatchObject({
+      depth: 1,
+      top: false,
+    });
   });
 
-  it("uses the replacement scale plugin", () => {
-    const environment = createEnvironment({ scale: scaleStack({ step: 0.25, shift: 20 }) });
+  it("gives the modal behind depth 0 once the front one starts closing", () => {
+    const environment = createEnvironment();
     const settings = environment.define({ name: "settings", kind: "modal", backdrop: true });
     const confirm = environment.define({ name: "confirm-delete", kind: "modal", backdrop: true });
 
     settings.open();
     confirm.open();
+    environment.escape();
 
-    expect(styleOf(environment, "settings")).toMatchObject({
-      "--cue-scale": "0.75",
-      "--cue-shift": "-20px",
+    const state = environment.getState();
+
+    expect(state.instances.find((item) => item.name === "confirm-delete")?.open).toBe(false);
+    expect(state.instances.find((item) => item.name === "confirm-delete")?.depth).toBeUndefined();
+    expect(state.instances.find((item) => item.name === "settings")).toMatchObject({
+      depth: 0,
+      top: true,
+      open: true,
     });
   });
 
-  it("leaves a popover out of the modal scale", () => {
+  it("leaves a popover out of the modal depths", () => {
     const environment = createEnvironment();
     const settings = environment.define({ name: "settings", kind: "modal", backdrop: true });
     const menu = environment.define({ name: "menu", kind: "popover", backdrop: false });
@@ -78,17 +76,14 @@ describe("stack", () => {
     settings.open();
     menu.open();
 
-    expect(styleOf(environment, "menu")["--cue-scale"]).toBeUndefined();
-    expect(styleOf(environment, "settings")["--cue-scale"]).toBe("1");
-  });
+    const state = environment.getState();
 
-  it("omits scale variables when the scale plugin is off", () => {
-    const environment = createEnvironment({ scale: false });
-    const settings = environment.define({ name: "settings", kind: "modal", backdrop: true });
-
-    settings.open();
-
-    expect(styleOf(environment, "settings")["--cue-scale"]).toBeUndefined();
+    expect(state.instances.find((item) => item.name === "menu")?.depth).toBeUndefined();
+    expect(state.instances.find((item) => item.name === "menu")?.top).toBe(true);
+    expect(state.instances.find((item) => item.name === "settings")).toMatchObject({
+      depth: 0,
+      top: false,
+    });
   });
 });
 
@@ -100,7 +95,13 @@ describe("backdrop and dismiss", () => {
     modals.define({ name: "settings", kind: "modal", backdrop: true }).open();
     dialogs.define({ name: "note", kind: "dialog", backdrop: false }).open();
 
-    expect(modals.getState().backdrop).toEqual({ mounted: true, open: true });
+    const modal = modals.getState();
+
+    expect(modal.backdrop).toEqual({
+      mounted: true,
+      open: true,
+      sourceId: modal.instances[0]?.id,
+    });
     expect(dialogs.getState().backdrop).toEqual({ mounted: false, open: false });
   });
 
@@ -110,6 +111,38 @@ describe("backdrop and dismiss", () => {
     environment.define({ name: "menu", kind: "popover", backdrop: false }).open();
 
     expect(environment.getState().backdrop.open).toBe(true);
+    expect(environment.getState().backdrop.sourceId).toBe(
+      environment.getState().instances.find((item) => item.name === "settings")?.id,
+    );
+  });
+
+  it("keeps a lower modal's dim when the front modal opts out", () => {
+    const environment = createEnvironment();
+    environment.define({ name: "settings", kind: "modal", backdrop: true }).open();
+    environment.define({ name: "picker", kind: "modal", backdrop: false }).open();
+
+    const state = environment.getState();
+
+    expect(state.backdrop).toEqual({
+      mounted: true,
+      open: true,
+      sourceId: state.instances.find((item) => item.name === "settings")?.id,
+    });
+  });
+
+  it("keeps the dim mounted and closed while the last modal exits", () => {
+    const environment = createEnvironment({ exitMs: 10_000 });
+    const settings = environment.define({ name: "settings", kind: "modal", backdrop: true });
+    settings.open();
+    const id = environment.getState().instances[0]?.id ?? "";
+
+    environment.close(id);
+
+    expect(environment.getState().backdrop).toEqual({
+      mounted: true,
+      open: false,
+      sourceId: id,
+    });
   });
 
   it("closes the top instance on escape and leaves the one behind open", () => {
@@ -137,7 +170,9 @@ describe("backdrop and dismiss", () => {
     });
     const settingsPending = settings.open();
     const confirmPending = confirm.open({ organizationName: "Atlas" });
-    const confirmId = environment.getState().instances.find((item) => item.name === "confirm-delete")?.id;
+    const confirmId = environment
+      .getState()
+      .instances.find((item) => item.name === "confirm-delete")?.id;
 
     environment.closeStack(confirmId, true);
 
@@ -181,20 +216,27 @@ describe("catalog", () => {
       {
         name: "confirm-delete",
         kind: "modal",
-        actions: ["open", "close"],
+        actions: ["open", "closeAll"],
         instances: [{ id: "1", open: true }],
       },
     ]);
   });
 
-  it("replaces an overlay when the same name is defined again", () => {
+  it("updates the handle kind when the same name is defined again", () => {
     const environment = createEnvironment();
     const first = environment.define({ name: "note", kind: "dialog", backdrop: false });
     const second = environment.define({ name: "note", kind: "modal", backdrop: true });
 
     expect(second).toBe(first);
-    expect(environment.catalog()).toHaveLength(1);
-    expect(environment.catalog()[0]?.kind).toBe("modal");
+    expect(second.kind).toBe("modal");
+    expect(environment.catalog()).toEqual([
+      {
+        name: "note",
+        kind: "modal",
+        actions: ["open", "closeAll"],
+        instances: [],
+      },
+    ]);
   });
 
   it("keeps two environments isolated", () => {

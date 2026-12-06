@@ -44,7 +44,7 @@
 
 [data-cue-frame][data-kind="modal"][data-open],
 [data-cue-frame][data-kind="dialog"][data-open] {
-  opacity: 1;
+  opacity: var(--cue-opacity, 1);
   transform: translateX(-50%) translateY(var(--cue-shift, 0px)) scale(var(--cue-scale, 1));
 }
 

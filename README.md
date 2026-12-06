@@ -66,7 +66,9 @@ Open it from event handlers, effects, or other client code:
 const deleted = await confirmDelete.open({ organizationName: "Atlas" });
 ```
 
-`open` returns a promise of the result. Dismissal resolves `undefined`. `cue.dialog` and `cue.popover` take the same shape. Stacked modals share one backdrop, and the modal behind the front one scales down.
+`open` returns a promise of the result. Dismissal resolves `undefined`. `cue.dialog` and `cue.popover` take the same shape. Stacked modals share one backdrop. The one behind the front scales down and, with the default `fade` of `0.2`, sits at four fifths opacity. The sixth is gone. The frame positions that stack. The card you render owns focus, its accessible name, and scroll locking.
+
+`@vlkoss/cue/core` exports the environment. It is the same module as `@vlkoss/cue-core`.
 
 ## Docs
 

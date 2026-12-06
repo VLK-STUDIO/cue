@@ -14,6 +14,12 @@ npm i @vlkoss/cue
 
 That file positions the stack, fades the backdrop, and runs the enter and exit motion. Style the card yourself.
 
+`@vlkoss/cue/core` is the environment, the same module as `@vlkoss/cue-core`:
+
+```ts
+import { createEnvironment } from "@vlkoss/cue/core";
+```
+
 ## Create a Cue
 
 ```tsx
@@ -58,25 +64,23 @@ menu.open(undefined, { anchor: event.currentTarget });
 
 ## Stack
 
-Modals in one environment share one backdrop. The front modal stays full size. Each modal behind it scales down and shifts up. Pass a different scale, or turn it off:
+Modals in one environment share one backdrop. The front modal stays full size. Each modal behind it scales down and shifts up. The one directly behind is at four fifths opacity, and the sixth is gone. Pass a different scale, or turn the shrink and shift off:
 
 ```tsx
-import { createCue, scaleStack } from "@vlkoss/cue";
-
 const cue = createCue({
-  scale: scaleStack({ step: 0.06, shift: 24 }),
+  scale: { step: 0.06, shift: 24, fade: 0.2 },
 });
 ```
 
-`createCue({ scale: false })` removes that motion. The other slots are `stack`, `backdrop`, `dismiss`, and `focus`.
+`fade` is how much opacity each step back loses. `fade: 0` keeps every modal fully opaque. `createCue({ scale: false })` turns the shrink, the shift, and the fade off. Pass `backdrop` when the app has its own dim. A definition can replace that dim or opt out with `backdrop: false`. The card you render traps focus when the overlay needs it.
 
 ## Catalog
 
-`cue.catalog()` lists every named overlay and its open instances. Agents call `open` and `close` on those names.
+`cue.catalog()` lists every named overlay and its open instances. Agents call `open` and `closeAll` on those names.
 
 ## Lifecycle
 
-Unmounting the provider resolves pending `open` calls as `undefined` and clears the stack. Each `createCue()` call has its own definitions, stack, and plugins.
+Unmounting the provider resolves pending `open` calls as `undefined` and clears the stack. Each `createCue()` call has its own definitions and its own stack.
 
 ## License
 

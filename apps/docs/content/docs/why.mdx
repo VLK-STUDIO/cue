@@ -3,13 +3,13 @@ title: Why Cue
 description: One environment for modals, dialogs, and popovers you open from code.
 ---
 
-Cue is for overlays that are part of the control flow. A mutation, a shortcut, or another overlay calls `open()`. The UI lives in the definition. The layout stays one provider.
+Cue is for overlays that are part of the control flow. A mutation, a shortcut, or another overlay calls `open()`. The card lives in the definition. The stack stays one provider.
 
 ## Kinds
 
-A **modal** blocks the page. Focus stays inside it, and the shared backdrop dims everything behind the stack.
+A **modal** contributes the shared backdrop and joins the scale stack. The card you render decides focus.
 
-A **dialog** floats above the page. The page still takes input.
+A **dialog** floats above the page. The page still takes input. It does not add a dim.
 
 A **popover** anchors to an element and closes on an outside press.
 
