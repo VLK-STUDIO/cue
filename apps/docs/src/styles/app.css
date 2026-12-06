@@ -1,3 +1,4 @@
+@import "@vlkoss/cue/styles.css";
 @import "tailwindcss";
 @import "fumadocs-ui/css/neutral.css";
 @import "fumadocs-ui/css/preset.css";
@@ -110,6 +111,25 @@ html > body[data-scroll-locked] {
   margin-top: 1.75rem;
 }
 
+.om-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.85rem;
+  margin-top: 1.75rem;
+}
+
+.om-stage .om-landing-actions {
+  margin-top: 0;
+}
+
+.om-stage-result {
+  margin: 0;
+  min-height: 1.4em;
+  font-size: 0.95rem;
+  color: var(--color-fd-muted-foreground);
+}
+
 .om-landing-docs {
   margin-top: 1.5rem;
   font-size: 0.95rem;
@@ -182,6 +202,142 @@ html > body[data-scroll-locked] {
   background: #b42318;
   border-color: #b42318;
   color: #fff;
+}
+
+.om-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* Docs treatment for Cue frames. The library only positions and animates the stack. */
+[data-cue-frame][data-kind="modal"],
+[data-cue-frame][data-kind="dialog"] {
+  width: min(24rem, calc(100vw - 2rem));
+}
+
+.cue-sheet {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 18px 18px 16px;
+  border: 1px solid light-dark(rgb(0 0 0 / 0.08), rgb(255 255 255 / 0.1));
+  border-radius: 14px;
+  background: light-dark(#fff, #171717);
+  color: light-dark(#171717, #f4f4f5);
+  box-shadow: 0 16px 48px rgb(0 0 0 / 0.32);
+}
+
+.cue-sheet h2,
+.cue-sheet p {
+  margin: 0;
+}
+
+.cue-sheet h2 {
+  padding-right: 32px;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.35;
+}
+
+.cue-sheet p {
+  color: light-dark(rgb(0 0 0 / 0.62), rgb(255 255 255 / 0.62));
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.cue-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: light-dark(rgb(0 0 0 / 0.45), rgb(255 255 255 / 0.5));
+  cursor: pointer;
+}
+
+.cue-close:hover {
+  background: light-dark(rgb(0 0 0 / 0.05), rgb(255 255 255 / 0.08));
+  color: light-dark(#171717, #fff);
+}
+
+.cue-close:active {
+  transform: scale(0.96);
+}
+
+.cue-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.cue-sheet button:not(.cue-close),
+[data-cue-frame][data-kind="popover"] button {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid light-dark(rgb(0 0 0 / 0.1), rgb(255 255 255 / 0.12));
+  border-radius: 8px;
+  background: light-dark(#fff, rgb(255 255 255 / 0.04));
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.cue-sheet button:not(.cue-close):hover,
+[data-cue-frame][data-kind="popover"] button:hover {
+  background: light-dark(rgb(0 0 0 / 0.04), rgb(255 255 255 / 0.08));
+}
+
+.cue-sheet button:not(.cue-close):active,
+[data-cue-frame][data-kind="popover"] button:active {
+  transform: scale(0.97);
+}
+
+.cue-sheet button[data-tone="danger"] {
+  border-color: transparent;
+  background: #c2413a;
+  color: #fff;
+}
+
+.cue-sheet button[data-tone="danger"]:hover {
+  background: #a83630;
+}
+
+[data-cue-frame][data-kind="popover"] {
+  width: max-content;
+  min-width: 11rem;
+  padding: 4px;
+  border: 1px solid light-dark(rgb(0 0 0 / 0.08), rgb(255 255 255 / 0.1));
+  border-radius: 12px;
+  background: light-dark(#fff, #171717);
+  color: light-dark(#171717, #f4f4f5);
+  box-shadow: 0 16px 40px rgb(0 0 0 / 0.28);
+}
+
+[data-cue-frame][data-kind="popover"] button {
+  width: 100%;
+  justify-content: flex-start;
+  border: 0;
+  background: transparent;
 }
 
 /* Demo preview pane */

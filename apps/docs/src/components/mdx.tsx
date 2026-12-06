@@ -2,7 +2,14 @@ import defaultMdxComponents from "fumadocs-ui/mdx";
 import * as TabsComponents from "fumadocs-ui/components/tabs";
 import type { MDXComponents } from "mdx/types";
 import { Demo, DemoPreview } from "./demo";
-import { DefaultDemo, OpenAsyncDemo, StackingDemo, TypedPropsDemo, WelcomeDemo } from "./demos";
+import { KindsDemo, ResultDemo, StackingDemo, UiSdkDemo } from "./demos";
+import {
+  BackdropPluginDemo,
+  DismissPluginDemo,
+  FocusPluginDemo,
+  ScalePluginDemo,
+  StackPluginDemo,
+} from "./plugin-demos";
 
 export function getMDXComponents(components?: MDXComponents) {
   return {
@@ -10,11 +17,15 @@ export function getMDXComponents(components?: MDXComponents) {
     ...TabsComponents,
     Demo,
     DemoPreview,
-    DefaultDemo,
-    TypedPropsDemo,
+    KindsDemo,
+    ResultDemo,
     StackingDemo,
-    OpenAsyncDemo,
-    WelcomeDemo,
+    UiSdkDemo,
+    StackPluginDemo,
+    BackdropPluginDemo,
+    ScalePluginDemo,
+    DismissPluginDemo,
+    FocusPluginDemo,
     ...components,
   } satisfies MDXComponents;
 }

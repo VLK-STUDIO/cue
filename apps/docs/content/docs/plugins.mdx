@@ -1,0 +1,91 @@
+---
+title: Plugins
+description: Press a button and watch what each plugin does.
+---
+
+`createCue()` installs five plugins. These buttons use that environment, or a second one with one slot replaced.
+
+## Stack
+
+The title is the modal's depth. `0` is in front. Open another and the one behind counts up.
+
+<StackPluginDemo />
+
+## Backdrop
+
+A popover does not add a dim. Popover only opens with none. Modal, then popover keeps the dim that was already there.
+
+<BackdropPluginDemo />
+
+## Scale
+
+Steep shrinks the card behind by more, and shifts it further up. Flat leaves both cards the same size.
+
+<ScalePluginDemo />
+
+## Dismiss
+
+The first button uses the default. Escape closes it, and so does a press on the dim. The second button keeps Escape and ignores the dim.
+
+<DismissPluginDemo />
+
+## Focus
+
+Inert page makes the click counter next to it stop while the modal is open. Trap only keeps focus inside the modal, and the other counter still moves.
+
+<FocusPluginDemo />
+
+## Your own plugin
+
+Build an object and pass it to `createCue` under the slot it replaces: `stack`, `backdrop`, `scale`, `dismiss`, or `focus`. The other slots stay on their defaults. `false` removes that slot.
+
+`present` runs for `stack`, `backdrop`, `scale`, and `focus`. It receives the instances, back to front, and returns style variables, data attributes, `trapFocus`, or `inert`. `dismiss` uses `escape`, `backdropPress`, and `outsidePress`. Each one returns the id of the instance to close.
+
+This scale plugin shrinks each modal behind the front one by `0.03`, and never goes below `0.85`:
+
+```tsx
+import { createCue, type CuePlugin } from "@vlkoss/cue";
+
+const quietScale: CuePlugin = {
+  name: "scale",
+  present(instances) {
+    const patches: Record<string, { style: Record<string, string> }> = {};
+
+    for (const instance of instances) {
+      if (instance.depth === undefined) continue;
+
+      const scale = Math.max(0.85, 1 - instance.depth * 0.03);
+
+      patches[instance.id] = {
+        style: {
+          "--cue-scale": String(scale),
+          "--cue-shift": `${-instance.depth * 8}px`,
+        },
+      };
+    }
+
+    return { instances: patches };
+  },
+};
+
+export const cue = createCue({ scale: quietScale });
+```
+
+This dismiss plugin closes the front modal on Escape, and leaves a dialog or a popover open:
+
+```tsx
+const modalsOnly: CuePlugin = {
+  name: "dismiss",
+  escape(instances) {
+    const front = [...instances].reverse().find((instance) => instance.open);
+
+    if (front?.kind === "modal") return front.id;
+
+    return undefined;
+  },
+};
+
+export const cue = createCue({ dismiss: modalsOnly });
+```
+
+`instance.depth` is `0` on the front modal. `instance.top` is the front instance of any kind. `instance.backdrop` is whether that instance contributes the dim. `instance.id` is what the dismiss methods return.

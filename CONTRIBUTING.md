@@ -86,7 +86,7 @@ You must be logged in to npm (`npm login`) with publish rights.
 
 ## shadcn registry
 
-Single source of truth: `registry.json` plus the files under `registry/`. The Cue registry item requires shadcn's `dialog` item, uses its `DialogFooter`, and includes a small provider-level backdrop adapter. That powers:
+Single source of truth: `registry.json` plus the files under `registry/`. The Cue registry item installs a client module that calls `createCue()`. That powers:
 
 - GitHub installs: `npx shadcn@latest add VLK-STUDIO/cue/cue`
 - Hosted installs after docs build: `https://cue.vlkstudio.com/r/cue.json`
@@ -104,7 +104,7 @@ pnpm --filter docs dev
 ## Pull requests
 
 1. Keep changes scoped. Prefer one concern per PR.
-2. Add or update tests when behavior changes (`packages/react`).
+2. Add or update tests when behavior changes (`packages/core`, `packages/react`).
 3. If the library changed, add a changeset (`pnpm changeset`).
 4. Run `pnpm format`, `pnpm lint`, `pnpm check-types`, and `pnpm test` before opening the PR. CI runs those plus `pnpm build` on every pull request and on pushes to `main`.
 5. Match existing naming and file layout. Do not invent parallel abstractions next to working ones.

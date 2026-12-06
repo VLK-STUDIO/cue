@@ -6,11 +6,10 @@
     {
       "name": "cue",
       "type": "registry:lib",
-      "title": "Cue for shadcn/ui",
+      "title": "Cue",
       "author": "VLK Studio",
-      "description": "Imperative React overlays for shadcn/ui. Create programmatic dialogs and modal flows with typed overlay handles, isolated Cue environments, stacked overlays, and one shared backdrop.",
+      "description": "A Cue environment for modals, dialogs, and popovers. Open them from anywhere, with one shared stack.",
       "dependencies": ["@vlkoss/cue"],
-      "registryDependencies": ["dialog"],
       "files": [
         {
           "path": "registry/cue.tsx",
@@ -19,7 +18,7 @@
         }
       ],
       "categories": ["react", "overlay", "dialog", "modal", "imperative"],
-      "docs": "Install the shadcn Dialog component, add showBackdrop={false} support to DialogContent, and use the generated Cue environment for typed imperative overlays. https://cue.vlkstudio.com/docs/shadcn"
+      "docs": "Create a Cue environment and mount its provider. https://cue.vlkstudio.com/docs"
     }
   ]
 }

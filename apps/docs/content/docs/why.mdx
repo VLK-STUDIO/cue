@@ -1,67 +1,50 @@
 ---
 title: Why Cue
-description: Programmatic, type-safe overlays you open from anywhere.
+description: One environment for modals, dialogs, and popovers you open from code.
 ---
 
-Cue turns React overlays into programmatic, type-safe interactions.
+Cue is for overlays that are part of the control flow. A mutation, a shortcut, or another overlay calls `open()`. The UI lives in the definition. The layout stays one provider.
 
-Define an overlay once, then open it from anywhere: a component, an effect, a request handler, another overlay, or any client-side code. Pass typed input, optionally await a typed result, and let Cue manage instances, stacking, backdrops, and lifecycle while your UI stays completely yours.
+## Kinds
 
-## One overlay, many callers
+A **modal** blocks the page. Focus stays inside it, and the shared backdrop dims everything behind the stack.
 
-Create one Cue environment and one typed confirm overlay. Any client-side caller can open it:
+A **dialog** floats above the page. The page still takes input.
 
-```tsx
-import { createCue } from "@vlkoss/cue";
-
-export const cue = createCue();
-
-export const confirmDelete = cue.createOverlay<{ organizationName: string }>((props, ctx) => (
-  <div role="dialog" aria-hidden={!ctx.open}>
-    <p>Delete {props.organizationName}?</p>
-    <button type="button" onClick={() => ctx.close()}>
-      Cancel
-    </button>
-  </div>
-));
-
-// table row
-confirmDelete.open({ organizationName: row.name });
-
-// command palette
-confirmDelete.open({ organizationName: selected.name });
-```
-
-The overlay definition stays in one module. Callers only need its handle and the props it accepts.
-
-## `open()` is not a hook
-
-The handle is a plain object. `open()` works outside a component:
+A **popover** anchors to an element and closes on an outside press.
 
 ```tsx
-export const sessionExpired = cue.createOverlay((_props, ctx) => (
-  <div role="dialog" aria-hidden={!ctx.open}>
-    <p>Your session has expired.</p>
+export const welcome = cue.modal("welcome", (_props, ctx) => (
+  <>
+    <h2>Hello</h2>
     <button type="button" onClick={() => ctx.close()}>
       Close
     </button>
-  </div>
+  </>
 ));
 
-async function fetchProject(id: string) {
-  const response = await api.getProject(id);
+export const note = cue.dialog("note", (_props, ctx) => <p>Still using the page.</p>);
 
-  if (response.status === 401) {
-    sessionExpired.open();
-    throw new Error("Unauthorized");
-  }
+export const menu = cue.popover("menu", (_props, ctx) => (
+  <button type="button" onClick={() => ctx.close("rename")}>
+    Rename
+  </button>
+));
+```
 
-  return response.data;
+## One definition, many callers
+
+```tsx
+confirmDelete.open({ organizationName: row.name });
+
+// from a fetch handler
+if (response.status === 401) {
+  sessionExpired.open();
 }
 ```
 
-The provider still has to be mounted once for that Cue instance. Call `openAsync()` when the caller needs a typed result. Dismissal resolves `undefined`.
+The name is the handle an agent uses too. `cue.catalog()` lists every definition and which instances are open. See [Agents](/docs/agents).
 
-## When not to use Cue
+## When to keep it on the page
 
-If an overlay belongs to one screen and nothing else needs its instance, keep local state. Cue adds a store and provider for a sharing problem you do not have.
+If an overlay belongs to one screen and nothing else opens it, use local state. Cue is the shared environment for overlays that more than one caller opens.

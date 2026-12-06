@@ -1,6 +1,6 @@
 # @vlkoss/cue
 
-Imperative React overlays with isolated state and optional shared components and backdrops.
+Modals, dialogs, and popovers for React. One Cue environment, opened from anywhere.
 
 ## Install
 
@@ -8,9 +8,13 @@ Imperative React overlays with isolated state and optional shared components and
 npm i @vlkoss/cue
 ```
 
-## Create a Cue
+```css
+@import "@vlkoss/cue/styles.css";
+```
 
-Create one Cue instance in a client-side module:
+That file positions the stack, fades the backdrop, and runs the enter and exit motion. Style the card yourself.
+
+## Create a Cue
 
 ```tsx
 import { createCue } from "@vlkoss/cue";
@@ -21,55 +25,58 @@ export const cue = createCue();
 Mount its provider once:
 
 ```tsx
-<cue.OverlayProvider>{children}</cue.OverlayProvider>
+<cue.Provider>{children}</cue.Provider>
 ```
 
-Create overlays from that instance. `props` contains only values passed to `open()` or `openAsync()`. Cue-owned values are in the second callback argument.
+Define an overlay from that instance. The render function receives the payload, then the instance context.
 
 ```tsx
-const dialog = cue.createOverlay<{ message: string }, boolean>((props, ctx) => (
-  <div role="dialog" aria-hidden={!ctx.open}>
-    <p>{props.message}</p>
-    <button type="button" onClick={() => ctx.close({ result: true })}>
-      Confirm
-    </button>
-  </div>
-));
+const confirmDelete = cue.modal<{ organizationName: string }, boolean>(
+  "confirm-delete",
+  (props, ctx) => (
+    <>
+      <h2>Delete {props.organizationName}?</h2>
+      <button type="button" onClick={() => ctx.close(true)}>
+        Delete
+      </button>
+    </>
+  ),
+);
 ```
 
 ```tsx
-dialog.open({ message: "Continue?" });
-const result = await dialog.openAsync({ message: "Continue?" });
-dialog.closeAll();
+const deleted = await confirmDelete.open({ organizationName: "Atlas" });
 ```
 
-`open()` returns a close function for one instance. `close({ result })` resolves the matching async call. Required props must be passed. If every prop is optional, both methods also accept no argument.
+`open` returns a promise of the result, and that promise has `close`. Required payload keys must be passed. If every key is optional, `open()` can be called with no payload.
 
-## Configure shared UI
-
-Pass a backdrop or any application-defined component map when you need them:
+`cue.dialog` floats above the page without blocking it. `cue.popover` anchors to an element and closes on an outside press:
 
 ```tsx
+menu.open(undefined, { anchor: event.currentTarget });
+```
+
+## Stack
+
+Modals in one environment share one backdrop. The front modal stays full size. Each modal behind it scales down and shifts up. Pass a different scale, or turn it off:
+
+```tsx
+import { createCue, scaleStack } from "@vlkoss/cue";
+
 const cue = createCue({
-  backdrop: OverlayBackdrop,
-  components: {
-    wrapper: OverlayWrapper,
-    footer: OverlayFooter,
-  },
+  scale: scaleStack({ step: 0.06, shift: 24 }),
 });
 ```
 
-Cue exposes the configured components through `ctx.components` and leaves composition to each overlay. The OverlayProvider portals the shared backdrop and overlay instances to `document.body`, or to `container`. The backdrop receives `open` and `close`. Choose `{ strategy: "last" }` or `{ strategy: "all" }`.
+`createCue({ scale: false })` removes that motion. The other slots are `stack`, `backdrop`, `dismiss`, and `focus`.
 
-An overlay definition may pass `{ backdrop: false }` to opt out of the dim, or pass a replacement. `createCue({ delay })` sets the close delay. Default `300`. `open()` returns a `close` that accepts `{ result, delay }` like `ctx.close`.
+## Catalog
 
-Unmounting the provider dismisses pending `openAsync()` calls as `undefined` and clears the stack. There is no `unmount: false` option.
+`cue.catalog()` lists every named overlay and its open instances. Agents call `open` and `close` on those names.
 
-Each call to `createCue()` creates an isolated store, provider, definitions, and lifecycle state. The package does not export global `createOverlay`, `OverlayProvider`, or `OverlayManager` values.
+## Lifecycle
 
-## Types
-
-`OverlayContext<C, R>` contains `open`, `onOpenChange`, `close`, and the exact component map inferred from `createCue({ components })`. `CloseOptions<R>` accepts `result` and `delay`. The package also exports `OverlayHandle`, `CueOptions`, `CueBackdrop`, `CueBackdropCloseOptions`, `OverlayDefinitionOptions`, and `OverlayProviderProps`.
+Unmounting the provider resolves pending `open` calls as `undefined` and clears the stack. Each `createCue()` call has its own definitions, stack, and plugins.
 
 ## License
 

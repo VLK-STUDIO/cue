@@ -1,0 +1,18 @@
+---
+title: Agents
+description: An agent opens an overlay by the same name the app uses.
+---
+
+Every overlay has a name. `open` and `close` are the actions. `cue.catalog()` lists the definitions in that environment and which instances are open.
+
+```tsx
+cue.catalog();
+// [{ name: "confirm-delete", kind: "modal", actions: ["open", "close"], instances: [] }]
+
+const deleted = await confirmDelete.open({ organizationName: "Atlas" });
+confirmDelete.closeAll();
+```
+
+An agent calls those functions. It does not look up a button in the page to press Delete. The catalog is how it learns the names.
+
+`catalog()` is on the Cue instance, so two environments stay separate. A host that speaks to the page can read the catalog and call `open` with the payload the definition already types.

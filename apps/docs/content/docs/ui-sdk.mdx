@@ -1,0 +1,50 @@
+---
+title: UI SDK
+description: Open a UI SDK dialog from Cue, and let Cue keep the stack.
+---
+
+Cue opens the overlay and keeps the stack, the backdrop, and the scale. [UI SDK](https://ui-sdk.dev) draws the dialog: the title, the description, focus inside that dialog, and the close button's return value.
+
+Leave UI SDK's own backdrop out. Cue already has one. Render the content inline, and set `modal={false}` on the dialog so it does not inert the page a second time.
+
+<Demo>
+  <DemoPreview>
+    <UiSdkDemo />
+  </DemoPreview>
+
+```tsx
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "@ui-sdk/react/dialog";
+import { cue } from "./cue";
+
+export const shareProject = cue.modal<{ project: string }, boolean>(
+  "share-project",
+  (props, ctx) => (
+    <Dialog
+      open
+      modal={false}
+      onOpenChange={(next, details) => {
+        if (!next) ctx.close(details.returnValue === "copy");
+      }}
+    >
+      <DialogContent inline className="cue-sheet">
+        <DialogTitle>Share {props.project}</DialogTitle>
+        <DialogDescription>Anyone with the link can view this project.</DialogDescription>
+        <DialogClose value="cancel">Cancel</DialogClose>
+        <DialogClose value="copy">Copy link</DialogClose>
+      </DialogContent>
+    </Dialog>
+  ),
+);
+```
+
+</Demo>
+
+`open` stays true for as long as Cue has the instance mounted, including the exit. `onOpenChange` reports the close. A `DialogClose` value of `"copy"` resolves the Cue promise as `true`. Cancel, Escape, and the backdrop resolve it as `false`.
+
+Cue can still stack another modal on top of this one. UI SDK does not need to know about that stack.

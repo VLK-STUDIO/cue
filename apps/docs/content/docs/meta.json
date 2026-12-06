@@ -3,13 +3,15 @@
     "---Basics---",
     "index",
     "why",
-    "---Integrations---",
-    "shadcn",
-    "---Customization---",
-    "customization",
+    "---Overlays---",
+    "kinds",
+    "stacking",
+    "---Extend---",
+    "plugins",
+    "agents",
+    "---Integration---",
+    "ui-sdk",
     "---API---",
-    "api",
-    "---Examples---",
-    "...examples"
+    "api"
   ]
 }

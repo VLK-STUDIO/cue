@@ -1,30 +1,86 @@
-import { asyncConfirmDialog, confirmDeleteDialog, settingsDialog, welcomeDialog } from "./overlays";
+"use client";
 
-export function DefaultDemo() {
+import { useState } from "react";
+import { confirmDelete, menu, note, settings, shareProject, stackLayer } from "./overlays";
+
+export function LandingStage() {
+  const [result, setResult] = useState("Stack adds a level. Confirm writes the answer here.");
+
   return (
-    <button
-      type="button"
-      className="om-button om-button-primary"
-      onClick={() => settingsDialog.open()}
-    >
-      Open dialog
-    </button>
+    <div className="om-stage">
+      <div className="om-landing-actions">
+        <button
+          type="button"
+          className="om-button om-button-primary"
+          onClick={() => stackLayer.open({ level: 1 })}
+        >
+          Stack
+        </button>
+        <button
+          type="button"
+          className="om-button"
+          onClick={() => {
+            void confirmDelete.open({ organizationName: "Helios" }).then((deleted) => {
+              setResult(deleted ? "Helios was deleted" : "Helios was kept");
+            });
+          }}
+        >
+          Confirm
+        </button>
+        <button
+          type="button"
+          className="om-button"
+          onClick={(event) => menu.open(undefined, { anchor: event.currentTarget })}
+        >
+          Popover
+        </button>
+        <button type="button" className="om-button" onClick={() => note.open()}>
+          Dialog
+        </button>
+      </div>
+      <p className="om-stage-result">{result}</p>
+    </div>
   );
 }
 
-export function TypedPropsDemo() {
+export function UiSdkDemo() {
+  const [result, setResult] = useState("Nothing copied yet");
+
   return (
-    <button
-      type="button"
-      className="om-button om-button-primary"
-      onClick={() =>
-        confirmDeleteDialog.open({
-          organizationName: "Helios",
-        })
-      }
-    >
-      Delete Helios
-    </button>
+    <div className="om-actions">
+      <button
+        type="button"
+        className="om-button om-button-primary"
+        onClick={() => {
+          void shareProject.open({ project: "Atlas" }).then((copied) => {
+            setResult(copied ? "Link copied" : "Left closed");
+          });
+        }}
+      >
+        Share Atlas
+      </button>
+      <span>{result}</span>
+    </div>
+  );
+}
+
+export function KindsDemo() {
+  return (
+    <div className="om-actions">
+      <button type="button" className="om-button om-button-primary" onClick={() => settings.open()}>
+        Modal
+      </button>
+      <button type="button" className="om-button" onClick={() => note.open()}>
+        Dialog
+      </button>
+      <button
+        type="button"
+        className="om-button"
+        onClick={(event) => menu.open(undefined, { anchor: event.currentTarget })}
+      >
+        Popover
+      </button>
+    </div>
   );
 }
 
@@ -33,38 +89,30 @@ export function StackingDemo() {
     <button
       type="button"
       className="om-button om-button-primary"
-      onClick={() => settingsDialog.open()}
+      onClick={() => stackLayer.open({ level: 1 })}
     >
-      Open settings
+      Open a modal
     </button>
   );
 }
 
-export function OpenAsyncDemo() {
-  return (
-    <button
-      type="button"
-      className="om-button om-button-primary"
-      onClick={async () => {
-        const confirmed = await asyncConfirmDialog.openAsync({
-          message: "Archive this project?",
-        });
-        console.log(confirmed);
-      }}
-    >
-      Open async
-    </button>
-  );
-}
+export function ResultDemo() {
+  const [label, setLabel] = useState("Nothing deleted yet");
 
-export function WelcomeDemo() {
   return (
-    <button
-      type="button"
-      className="om-button om-button-primary"
-      onClick={() => welcomeDialog.open()}
-    >
-      Open dialog
-    </button>
+    <div className="om-actions">
+      <button
+        type="button"
+        className="om-button om-button-primary"
+        onClick={() => {
+          void confirmDelete.open({ organizationName: "Helios" }).then((deleted) => {
+            setLabel(deleted ? "Helios was deleted" : "Helios was kept");
+          });
+        }}
+      >
+        Delete Helios
+      </button>
+      <span>{label}</span>
+    </div>
   );
 }

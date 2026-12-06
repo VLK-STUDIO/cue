@@ -1,0 +1,61 @@
+---
+title: Kinds
+description: Modals block the page, dialogs float beside it, popovers anchor to an element.
+---
+
+`createCue()` installs all three. Each definition picks one kind.
+
+<Demo>
+  <DemoPreview>
+    <KindsDemo />
+  </DemoPreview>
+
+```tsx
+export const settings = cue.modal("settings", (_props, ctx) => (
+  <>
+    <h2>Settings</h2>
+    <button type="button" onClick={() => ctx.close()}>
+      Close
+    </button>
+  </>
+));
+
+export const note = cue.dialog("note", (_props, ctx) => (
+  <>
+    <h2>Note</h2>
+    <p>The page behind this dialog still takes input.</p>
+    <button type="button" onClick={() => ctx.close()}>
+      Close
+    </button>
+  </>
+));
+
+export const menu = cue.popover<{}, "rename" | "archive">("menu", (_props, ctx) => (
+  <>
+    <button type="button" onClick={() => ctx.close("rename")}>
+      Rename
+    </button>
+    <button type="button" onClick={() => ctx.close("archive")}>
+      Archive
+    </button>
+  </>
+));
+
+<button type="button" onClick={(event) => menu.open(undefined, { anchor: event.currentTarget })}>
+  Popover
+</button>
+```
+
+</Demo>
+
+A modal makes the rest of the page inert and traps focus. Escape closes the front instance, then focus returns to the element that was active at `open`. A call from `fetchProject` has no element to restore.
+
+A dialog uses the same frame and does not dim the page.
+
+A popover reads `anchor` from `open`. An outside press closes that popover and does not fall through onto a modal underneath it.
+
+Pass `{ backdrop: false }` on a modal when a lower modal should keep the dim.
+
+```tsx
+export const picker = cue.modal("picker", render, { backdrop: false });
+```
