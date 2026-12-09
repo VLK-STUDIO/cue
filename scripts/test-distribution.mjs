@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
 const root = resolve(import.meta.dirname, "..");
-const given = process.argv[2];
+const given = process.argv[process.argv[2] === "--" ? 3 : 2];
 
 if (given) {
   check(resolve(given));
@@ -14,7 +14,7 @@ if (given) {
   try {
     for (const name of ["@vlkoss/cue-core", "@vlkoss/cue"]) {
       run("pnpm", ["--filter", name, "pack", "--pack-destination", destination]);
-      check(join(destination, tarballName(name)));
+      run("pnpm", ["test:distribution", "--", join(destination, tarballName(name))]);
     }
   } finally {
     rmSync(destination, { recursive: true, force: true });
