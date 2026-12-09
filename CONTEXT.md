@@ -35,5 +35,5 @@ One opening of an overlay definition.
 The overlay instances in one Cue environment, ordered from back to front. An instance stays in the stack while it exits.
 
 **Shared backdrop**:
-The single dim that belongs to a Cue environment while a modal that contributes one is open.
+The single dim shared by the overlay instances in a Cue environment when at least one contributes it.
 _Avoid_: scrim, overlay

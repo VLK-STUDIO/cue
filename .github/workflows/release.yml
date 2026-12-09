@@ -86,6 +86,10 @@ jobs:
       - run: pnpm lint
       - run: pnpm check-types
       - run: pnpm test
+      - name: Install Chromium
+        run: pnpm --filter docs exec playwright install --with-deps chromium
+      - name: Browser integration tests
+        run: pnpm --filter docs test:e2e
       - run: pnpm build
       - run: pnpm test:versioning
       - name: Pack and inspect release

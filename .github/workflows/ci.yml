@@ -47,6 +47,12 @@ jobs:
       - name: Test
         run: pnpm exec turbo run test
 
+      - name: Install Chromium
+        run: pnpm --filter docs exec playwright install --with-deps chromium
+
+      - name: Browser integration tests
+        run: pnpm --filter docs test:e2e
+
       - name: Build
         run: pnpm exec turbo run build
 

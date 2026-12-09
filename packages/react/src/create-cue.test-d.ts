@@ -23,6 +23,19 @@ test("infers an overlay payload from its schema", () => {
   editor.open({ projectId: 1 });
 });
 
+test("named invocations expose their outcome and close method", () => {
+  const cue = createCue();
+  const pending = cue.invoke("editor", { projectId: "p1" });
+  pending.close();
+  expectTypeOf(pending.outcome).toMatchTypeOf<Promise<{ value: unknown; reason: string }>>();
+});
+
+test("a Vite-style hot context can dispose a definition", () => {
+  const cue = createCue();
+  const hot = {} as { dispose(callback: (data: unknown) => void): void };
+  cue.modal("editor", () => null, { hot });
+});
+
 test("uses the schema output with a separately typed result", () => {
   const cue = createCue();
   const schema = z.object({ projectId: z.string() });
@@ -80,7 +93,7 @@ test("modal open requires props when the payload has a required key", () => {
     },
   );
 
-  confirm.open({ organizationName: "Atlas" });
+  confirm.open({ organizationName: "VLK Studio" });
 
   // @ts-expect-error organizationName is required
   confirm.open();

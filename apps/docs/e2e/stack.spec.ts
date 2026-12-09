@@ -114,3 +114,24 @@ test("a protected editor refuses Escape and outside presses", async ({ page }) =
   await dialog.getByRole("button", { name: "Discard changes" }).click();
   await expect(dialog).not.toBeVisible();
 });
+
+test("independent environments coordinate two modal focus traps", async ({ page }) => {
+  await page.goto("/docs/stacking");
+  await page.waitForLoadState("networkidle");
+  const trigger = page.getByRole("button", { name: "Open workspace" });
+  await trigger.click({ timeout: 3000 });
+  const workspace = page.getByRole("dialog", { name: "Workspace" });
+  const next = workspace.getByRole("button", { name: "Open warning" });
+  await next.click();
+  const warning = page.getByRole("dialog", { name: "Warning" });
+  await expect(warning).toBeVisible();
+  await page.keyboard.press("Tab");
+  await expect(warning.locator(":focus")).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  await expect(warning).not.toBeVisible();
+  await expect(workspace).toBeVisible();
+  await expect(next).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(workspace).not.toBeVisible();
+  await expect(trigger).toBeFocused();
+});

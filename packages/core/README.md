@@ -20,4 +20,4 @@ const environment = createEnvironment();
 
 Each definition needs a unique name. Pass an `AbortSignal` as `open(payload, { signal })` to cancel an opening. Await `pending.outcome` for its value and close reason. `onDismiss` on a definition can refuse a user dismissal.
 
-Add a Standard Schema-compatible `inputSchema` and optional `description` to expose them through `catalog()`. `invoke(name, payload)` validates the input and opens that definition. The caller must authorize invocation; a schema only validates input.
+Add a Standard Schema-compatible `inputSchema` and optional `description` to expose them through `catalog()`. `invoke(name, payload)` validates the input and returns a closeable promise with an `outcome`, just like a typed opening. Abort and reset also settle invocations still waiting for validation. The caller must authorize invocation; a schema only validates input.

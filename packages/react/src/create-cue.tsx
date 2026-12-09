@@ -50,7 +50,7 @@ function updateLayers(doc: Document) {
 }
 
 export type CueBackdropCloseOptions = {
-  /** `last` closes the front modal. `all` closes every open instance. Default `last`. */
+  /** `last` closes the front overlay. `all` closes every open instance. Default `last`. */
   strategy?: "last" | "all";
 };
 
@@ -119,6 +119,8 @@ type DefineOptions<P extends object> = {
   position?: "manual";
   /** Let the rendered overlay handle Escape. */
   escape?: "manual";
+  /** Dispose this definition when its module is replaced by a hot update. */
+  hot?: { dispose(callback: () => void): void };
 };
 
 export function createCue(options: CueOptions = {}) {
@@ -161,6 +163,14 @@ export function createCue(options: CueOptions = {}) {
     } else {
       backdrops.delete(name);
     }
+
+    definition?.hot?.dispose(() => {
+      if (!environment.disposeDefinition(name, handle)) return;
+      renderers.delete(name);
+      backdrops.delete(name);
+      manualPositions.delete(name);
+      manualEscape.delete(name);
+    });
 
     function open(...args: OpenArgs<P>): Pending<R> {
       const props = args[0];

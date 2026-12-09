@@ -47,7 +47,7 @@ describe("open", () => {
       backdrop: true,
     });
 
-    const pending = confirm.open({ organizationName: "Atlas" });
+    const pending = confirm.open({ organizationName: "VLK Studio" });
     pending.close(true);
 
     await expect(pending).resolves.toBe(true);
@@ -125,6 +125,35 @@ describe("stack", () => {
 });
 
 describe("backdrop and dismiss", () => {
+  it("dismisses a dialog that supplies the backdrop without closing the modal behind it", async () => {
+    const environment = createEnvironment();
+    const modal = environment.define({ name: "modal", kind: "modal", backdrop: true });
+    const dialog = environment.define({ name: "dialog", kind: "dialog", backdrop: true });
+    modal.open();
+    const pending = dialog.open();
+    environment.backdropPress();
+    await expect(pending.outcome).resolves.toEqual({ value: undefined, reason: "backdrop" });
+    expect(environment.getState().instances[0]?.open).toBe(true);
+  });
+
+  it("dismisses an opted-out front modal using the backdrop beneath it", async () => {
+    const environment = createEnvironment();
+    environment.define({ name: "back", kind: "modal", backdrop: true }).open();
+    const front = environment.define({ name: "front", kind: "modal", backdrop: false }).open();
+    environment.backdropPress();
+    await expect(front.outcome).resolves.toEqual({ value: undefined, reason: "backdrop" });
+    expect(environment.getState().instances[0]?.open).toBe(true);
+  });
+
+  it("never dismisses an underlying modal when the front dialog refuses a backdrop press", () => {
+    const environment = createEnvironment();
+    environment.define({ name: "modal", kind: "modal", backdrop: true }).open();
+    environment
+      .define({ name: "dialog", kind: "dialog", backdrop: false, onDismiss: () => false })
+      .open();
+    environment.backdropPress();
+    expect(environment.getState().instances.map((instance) => instance.open)).toEqual([true, true]);
+  });
   it("lets a definition refuse user dismissal without closing the overlay underneath", () => {
     const environment = createEnvironment();
     environment.define({ name: "back", kind: "modal", backdrop: true }).open();
@@ -216,7 +245,7 @@ describe("backdrop and dismiss", () => {
       backdrop: true,
     });
     const settingsPending = settings.open();
-    const confirmPending = confirm.open({ organizationName: "Atlas" });
+    const confirmPending = confirm.open({ organizationName: "VLK Studio" });
     const confirmId = environment
       .getState()
       .instances.find((item) => item.name === "confirm-delete")?.id;
@@ -255,6 +284,141 @@ describe("backdrop and dismiss", () => {
 });
 
 describe("catalog", () => {
+  it("retires pending validation when its definition is disposed", async () => {
+    const environment = createEnvironment();
+    let finish!: (value: { value: {} }) => void;
+    const handle = environment.define({
+      name: "editor",
+      kind: "dialog",
+      backdrop: false,
+      inputSchema: {
+        "~standard": {
+          version: 1,
+          vendor: "test",
+          validate: () =>
+            new Promise((resolve) => {
+              finish = resolve;
+            }),
+        },
+      },
+    });
+    const pending = environment.invoke("editor", {});
+    expect(environment.disposeDefinition("editor", handle)).toBe(true);
+    await expect(pending.outcome).resolves.toEqual({ value: undefined, reason: "reset" });
+    finish({ value: {} });
+    await Promise.resolve();
+    expect(environment.getState().instances).toHaveLength(0);
+    expect(() => handle.open()).toThrow();
+  });
+  it("does not open an invocation after the environment resets during validation", async () => {
+    const environment = createEnvironment();
+    let finish!: (value: { value: {} }) => void;
+    environment.define({
+      name: "editor",
+      kind: "dialog",
+      backdrop: false,
+      inputSchema: {
+        "~standard": {
+          version: 1,
+          vendor: "test",
+          validate: () =>
+            new Promise((resolve) => {
+              finish = resolve;
+            }),
+        },
+      },
+    });
+    const pending = environment.invoke("editor", {});
+    environment.reset();
+    await expect(pending.outcome).resolves.toEqual({ value: undefined, reason: "reset" });
+    finish({ value: {} });
+    await Promise.resolve();
+    expect(environment.getState().instances).toHaveLength(0);
+  });
+
+  it("reports the reason and value when a named invocation closes", async () => {
+    const environment = createEnvironment();
+    environment.define({
+      name: "editor",
+      kind: "dialog",
+      backdrop: false,
+      inputSchema: {
+        "~standard": { version: 1, vendor: "test", validate: () => ({ value: {} }) },
+      },
+    });
+    const pending = environment.invoke("editor", {});
+    await Promise.resolve();
+    pending.close("saved");
+    await expect(pending).resolves.toBe("saved");
+    await expect(pending.outcome).resolves.toEqual({ value: "saved", reason: "close" });
+  });
+
+  it("reports an abort after a validated invocation opens", async () => {
+    const environment = createEnvironment();
+    environment.define({
+      name: "editor",
+      kind: "dialog",
+      backdrop: false,
+      inputSchema: {
+        "~standard": { version: 1, vendor: "test", validate: () => ({ value: {} }) },
+      },
+    });
+    const controller = new AbortController();
+    const pending = environment.invoke("editor", {}, { signal: controller.signal });
+    await Promise.resolve();
+    controller.abort();
+    await expect(pending.outcome).resolves.toEqual({ value: undefined, reason: "abort" });
+    expect(environment.getState().instances[0]?.open).toBe(false);
+  });
+
+  it("rejects both invocation promises when validation fails", async () => {
+    const environment = createEnvironment();
+    environment.define({
+      name: "editor",
+      kind: "dialog",
+      backdrop: false,
+      inputSchema: {
+        "~standard": {
+          version: 1,
+          vendor: "test",
+          validate: () => ({ issues: [{ message: "Invalid input" }] }),
+        },
+      },
+    });
+    const pending = environment.invoke("editor", {});
+    await expect(pending).rejects.toThrow("Invalid input");
+    await expect(pending.outcome).rejects.toThrow("Invalid input");
+  });
+  it("settles an aborted invocation while its schema is still validating", async () => {
+    const environment = createEnvironment();
+    let finish!: (value: { value: {} }) => void;
+    environment.define({
+      name: "editor",
+      kind: "dialog",
+      backdrop: false,
+      inputSchema: {
+        "~standard": {
+          version: 1,
+          vendor: "test",
+          validate: () =>
+            new Promise((resolve) => {
+              finish = resolve;
+            }),
+        },
+      },
+    });
+    const controller = new AbortController();
+    const pending = environment.invoke("editor", {}, { signal: controller.signal });
+    await Promise.resolve();
+    controller.abort();
+    const settled = await Promise.race([
+      pending.then(() => true),
+      new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 10)),
+    ]);
+    finish({ value: {} });
+    expect(settled).toBe(true);
+    expect(environment.getState().instances).toHaveLength(0);
+  });
   it("validates discovered inputs before opening by name", async () => {
     const environment = createEnvironment();
     environment.define({

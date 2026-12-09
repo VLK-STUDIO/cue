@@ -83,7 +83,7 @@ export const menu = cue.popover<{}, "rename" | "archive">("menu", (_props, ctx) 
 
 </Demo>
 
-A modal contributes the shared backdrop and joins the scale stack. Escape closes the front instance. A press on the dim closes the front modal.
+A modal contributes the shared backdrop and joins the scale stack. Escape and a press on the dim dismiss the front instance, subject to its dismissal policy.
 
 A dialog uses the same frame and does not dim the page. The page still takes input.
 

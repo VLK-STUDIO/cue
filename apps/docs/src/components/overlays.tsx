@@ -133,14 +133,14 @@ export const settings = cue.modal(
       active={ctx.depth === 0}
       onClose={(reason) => ctx.close(undefined, reason)}
     >
-      <p>Atlas keeps its current plan, seats, and billing email.</p>
+      <p>VLK Studio keeps its current plan, seats, and billing email.</p>
       <div className="cue-actions">
         <button
           type="button"
           data-tone="danger"
-          onClick={() => confirmDelete.open({ organizationName: "Atlas" })}
+          onClick={() => confirmDelete.open({ organizationName: "VLK Studio" })}
         >
-          Delete Atlas…
+          Delete VLK Studio…
         </button>
       </div>
     </Sheet>
@@ -210,9 +210,7 @@ export const shareProject = cue.modal<{ project: string }, boolean>(
         <DialogDescription>Anyone with the link can view this project.</DialogDescription>
         <div className="cue-actions">
           <DialogClose value="cancel">Cancel</DialogClose>
-          <DialogClose value="copy" data-tone="danger">
-            Copy link
-          </DialogClose>
+          <DialogClose value="copy">Copy link</DialogClose>
         </div>
       </DialogContent>
     </Dialog>

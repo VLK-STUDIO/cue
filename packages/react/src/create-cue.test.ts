@@ -9,6 +9,46 @@ afterEach(() => {
   cleanup();
 });
 
+it("allows a hot-reloaded definition to register again and invalidates its old handle", async () => {
+  const cue = createCue();
+  let dispose!: () => void;
+  const original = cue.modal<{ id: string }>("editor", ({ id }) => id, {
+    hot: {
+      dispose(callback) {
+        dispose = callback;
+      },
+    },
+  });
+  const pending = original.open({ id: "old" });
+  act(() => dispose());
+  await expect(pending.outcome).resolves.toEqual({ value: undefined, reason: "reset" });
+  const replacement = cue.modal<{ count: number }>("editor", ({ count }) => String(count));
+  act(() => dispose());
+  expect(() => original.open({ id: "stale" })).toThrow();
+  render(createElement(cue.Provider));
+  act(() => {
+    replacement.open({ count: 2 });
+  });
+  expect(screen.getByText("2")).toBeTruthy();
+});
+
+it("dismisses a dialog when its custom backdrop requests a close", async () => {
+  const cue = createCue();
+  const lower = cue.modal("lower", () => "Lower");
+  const backdrop: ComponentType<CueBackdropProps> = ({ close }) =>
+    createElement("button", { onClick: () => close() }, "Dim");
+  const upper = cue.dialog("upper", () => "Upper", { backdrop });
+  render(createElement(cue.Provider));
+  let pending!: ReturnType<typeof upper.open>;
+  act(() => {
+    lower.open();
+    pending = upper.open();
+  });
+  fireEvent.click(screen.getByText("Dim"));
+  await expect(pending.outcome).resolves.toEqual({ value: undefined, reason: "backdrop" });
+  expect(cue.catalog()[0]?.instances[0]?.open).toBe(true);
+});
+
 it("does not dismiss the next modal when the card handles Escape", () => {
   const cue = createCue();
   const back = cue.modal("back", () => createElement("button", null, "Back"));
@@ -339,8 +379,8 @@ it("closeStack from the front modal closes every open modal", () => {
   const settings = cue.modal("settings", () =>
     createElement(
       "button",
-      { type: "button", onClick: () => confirm.open({ organizationName: "Atlas" }) },
-      "Delete Atlas",
+      { type: "button", onClick: () => confirm.open({ organizationName: "VLK Studio" }) },
+      "Delete VLK Studio",
     ),
   );
   const confirm = cue.modal<{ organizationName: string }, boolean>(
@@ -359,7 +399,7 @@ it("closeStack from the front modal closes every open modal", () => {
     settings.open();
   });
   act(() => {
-    screen.getByRole("button", { name: "Delete Atlas" }).click();
+    screen.getByRole("button", { name: "Delete VLK Studio" }).click();
   });
   act(() => {
     screen.getByRole("button", { name: "Delete" }).click();
@@ -377,7 +417,7 @@ it("scales the modal behind the front one", () => {
   const settings = cue.modal("settings", () =>
     createElement("button", { type: "button", onClick: () => confirm.open() }, "Delete"),
   );
-  const confirm = cue.modal("confirm-delete", () => createElement("p", null, "Delete Atlas?"));
+  const confirm = cue.modal("confirm-delete", () => createElement("p", null, "Delete VLK Studio?"));
 
   const view = render(
     createElement(
@@ -818,12 +858,12 @@ it("resolves open from the buttons inside the modal", async () => {
         {
           type: "button",
           onClick: () => {
-            void confirm.open({ organizationName: "Helios" }).then((result) => {
+            void confirm.open({ organizationName: "VLK Studio" }).then((result) => {
               setLabel(result ? "Deleted" : "Kept");
             });
           },
         },
-        "Delete Helios",
+        "Delete VLK Studio",
       ),
       createElement("p", null, label),
     );
@@ -832,7 +872,7 @@ it("resolves open from the buttons inside the modal", async () => {
   const view = render(createElement(Page));
 
   act(() => {
-    view.getByRole("button", { name: "Delete Helios" }).click();
+    view.getByRole("button", { name: "Delete VLK Studio" }).click();
   });
   await act(async () => {
     screen.getByRole("button", { name: "Delete" }).click();

@@ -54,7 +54,7 @@ const flat = createCue({ scale: false });
 
 The environment has one dim. A modal uses it unless the definition passes `backdrop: false` or its own component. Cue walks from the front and skips anyone who opted out, so a popover or a picker can open over a modal without clearing that modal's dim. The dim stays mounted through the exit of the last modal that contributed one.
 
-`open` on the backdrop is true while a contributor is still open. `close()` dismisses the front modal. `close({ strategy: "all" })` clears the stack.
+`open` on the backdrop is true while a contributor is still open. `close()` dismisses the front overlay. `close({ strategy: "all" })` clears the stack. A popover using Cue's outside handling receives an outside press first.
 
 ```tsx
 import type { CueBackdropProps } from "@vlkoss/cue";
@@ -69,6 +69,14 @@ export const picker = cue.modal("picker", render, { backdrop: false });
 ```
 
 The default dim is the one from `@vlkoss/cue/styles.css`. Pass `backdrop` only when the app already has its own.
+
+## Independent environments
+
+Each environment has its own stack and backdrop. The most recently opened overlay is in front.
+
+<DemoPreview>
+  <MultipleEnvironmentsDemo />
+</DemoPreview>
 
 ## Styling
 

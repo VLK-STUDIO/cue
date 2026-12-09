@@ -27,7 +27,7 @@ const cue = createCue({
 const handle = cue.modal<Payload, Result>(name, render, options?);
 ```
 
-`name` is required and unique in the environment. A duplicate throws; reload the page after changing a definition during development. `render` receives the payload and a context:
+`name` is required and unique in the environment. A duplicate throws. `render` receives the payload and a context:
 
 ```tsx
 type OverlayContext<Result> = {
@@ -58,7 +58,7 @@ Set `options.escape` to `"manual"` when the card's library handles Escape. The c
 ## `handle.open`
 
 ```tsx
-const pending = confirmDelete.open({ organizationName: "Atlas" });
+const pending = confirmDelete.open({ organizationName: "VLK Studio" });
 const deleted = await pending;
 pending.close(false);
 ```
@@ -68,7 +68,7 @@ pending.close(false);
 Pass an `AbortSignal` in the second argument. Aborting resolves `undefined` and closes the instance. An already-aborted signal does not mount it. For the reason as well as the value, await `pending.outcome`:
 
 ```tsx
-const pending = confirmDelete.open({ organizationName: "Atlas" }, { signal });
+const pending = confirmDelete.open({ organizationName: "VLK Studio" }, { signal });
 const { value, reason } = await pending.outcome;
 ```
 
@@ -95,7 +95,7 @@ Cancel leaves whatever is behind this overlay. Delete clears the stack.
 
 ## Dismissal
 
-Escape closes the front instance, whatever its kind, unless the event was prevented or a card has already closed it. A press on the shared dim closes the front modal. An outside press closes the front popover and does not activate whatever is under it. When multiple Cue environments are mounted in one document, the most recently opened instance receives the event first.
+Escape closes the front instance, whatever its kind, unless the event was prevented or a card has already closed it. A press on the shared dim closes the front overlay, even if a different overlay supplies the dim. An outside press closes the front popover and does not activate whatever is under it. When multiple Cue environments are mounted in one document, the most recently opened instance receives the event first.
 
 Cue makes lower frames inert while another modal is above them. The card still needs to trap and restore focus, name the overlay, make the page inert, and lock scroll. See [UI SDK](/docs/ui-sdk) for a tested example.
 
@@ -118,6 +118,18 @@ cue.catalog();
 ```
 
 Returns `{ name, kind, actions, instances, description?, inputSchema? }[]`. `instances` includes overlays that are still exiting. Define a Standard Schema-compatible `inputSchema` to enable validated `await cue.invoke(name, payload)`. Unknown names, absent schemas, and invalid inputs reject. See [Agents](/docs/agents).
+
+`cue.invoke(name, payload, { signal })` returns the same closeable promise shape as `open`. Its `outcome` reports the value and reason. Cancellation and provider unmount settle it even while an async schema is validating; a late validation result cannot open an overlay. Both the promise and its `outcome` reject on validation failure.
+
+## Hot module replacement
+
+Pass the module's Vite hot context to each definition in a hot-reloaded module:
+
+```tsx
+export const editor = cue.modal("editor", renderEditor, { hot: import.meta.hot });
+```
+
+When that module is disposed, Cue removes the definition and its instances immediately and resolves pending calls with reason `reset`. The replacement module can register the same name. Old handles throw if used afterward, so they cannot open the replacement with an outdated payload type. A normal duplicate definition still throws. TypeScript projects may need Vite's `vite/client` types for `import.meta.hot`.
 
 ## `@vlkoss/cue/core`
 

@@ -35,6 +35,7 @@ export function createEnvironment(options: EnvironmentOptions = {}) {
   const definitions: Definition[] = [];
   const listeners = new Set<() => void>();
   const timeouts = new Map<string, ReturnType<typeof setTimeout>>();
+  const pendingInvocations = new Map<() => void, string>();
   let owner: symbol | null = null;
   let snapshot = compute();
 
@@ -151,6 +152,8 @@ export function createEnvironment(options: EnvironmentOptions = {}) {
     }
 
     function open(...args: OpenArgs<P>): Pending<R> {
+      if (handles.get(definition.name) !== handle)
+        throw new Error(`Cue: overlay "${definition.name}" is no longer registered.`);
       const props = args[0];
       const extras = args[1];
       const live = liveDefinition();
@@ -209,6 +212,8 @@ export function createEnvironment(options: EnvironmentOptions = {}) {
     }
 
     function closeAll(result?: R) {
+      if (handles.get(definition.name) !== handle)
+        throw new Error(`Cue: overlay "${definition.name}" is no longer registered.`);
       for (const instance of instances) {
         if (instance.name === definition.name) {
           requestClose(instance.id, result, "closeAll");
@@ -240,21 +245,79 @@ export function createEnvironment(options: EnvironmentOptions = {}) {
     }));
   }
 
-  async function invoke(
-    name: string,
-    payload: unknown,
-    extras?: OpenArgs<object>[1],
-  ): Promise<unknown> {
-    const definition = definitions.find((item) => item.name === name);
-    const handle = handles.get(name);
-    if (!definition || !handle) throw new Error(`Cue: overlay "${name}" is not defined.`);
-    if (!definition.inputSchema) throw new Error(`Cue: overlay "${name}" has no input schema.`);
-    const result = await definition.inputSchema["~standard"].validate(payload);
-    if (result.issues) throw new Error(result.issues.map((issue) => issue.message).join("; "));
-    return handle.open(result.value, extras);
+  function invoke(name: string, payload: unknown, extras?: OpenArgs<object>[1]): Pending<unknown> {
+    let resolveValue!: (value: unknown) => void;
+    let rejectValue!: (error: unknown) => void;
+    let resolveOutcome!: (outcome: { value: unknown; reason: CloseReason }) => void;
+    let rejectOutcome!: (error: unknown) => void;
+    const pending = new Promise<unknown>((resolve, reject) => {
+      resolveValue = resolve;
+      rejectValue = reject;
+    }) as Pending<unknown>;
+    pending.outcome = new Promise((resolve, reject) => {
+      resolveOutcome = resolve;
+      rejectOutcome = reject;
+    });
+    // Either promise can be the one the caller awaits.
+    void pending.catch(() => {});
+    void pending.outcome.catch(() => {});
+    let settled = false;
+    let opened: Pending<unknown> | undefined;
+    const signal = extras?.signal;
+    const abort = () => settle(undefined, "abort");
+    const resetInvocation = () => settle(undefined, "reset");
+    function cleanup() {
+      signal?.removeEventListener("abort", abort);
+      pendingInvocations.delete(resetInvocation);
+    }
+    function settle(value: unknown, reason: CloseReason) {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      resolveValue(value);
+      resolveOutcome({ value, reason });
+    }
+    function fail(error: unknown) {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      rejectValue(error);
+      rejectOutcome(error);
+    }
+    pending.close = (value) => {
+      if (opened) opened.close(value);
+      else settle(value, "close");
+    };
+    if (signal?.aborted) {
+      settle(undefined, "abort");
+      return pending;
+    }
+    pendingInvocations.set(resetInvocation, name);
+    signal?.addEventListener("abort", abort, { once: true });
+    try {
+      const definition = definitions.find((item) => item.name === name);
+      const handle = handles.get(name);
+      if (!definition || !handle) throw new Error(`Cue: overlay "${name}" is not defined.`);
+      if (!definition.inputSchema) throw new Error(`Cue: overlay "${name}" has no input schema.`);
+      const validation = definition.inputSchema["~standard"].validate(payload);
+      void Promise.resolve(validation)
+        .then((result) => {
+          if (settled) return;
+          if (result.issues)
+            throw new Error(result.issues.map((issue) => issue.message).join("; "));
+          cleanup();
+          opened = handle.open(result.value, extras);
+          void opened.outcome.then(({ value, reason }) => settle(value, reason), fail);
+        })
+        .catch(fail);
+    } catch (error) {
+      fail(error);
+    }
+    return pending;
   }
 
   function reset() {
+    for (const cancel of pendingInvocations.keys()) cancel();
     for (const timeout of timeouts.values()) {
       clearTimeout(timeout);
     }
@@ -291,6 +354,25 @@ export function createEnvironment(options: EnvironmentOptions = {}) {
     return owner;
   }
 
+  function disposeDefinition(name: string, handle: unknown) {
+    const stored = handles.get(name);
+    if (!stored || stored !== handle) return false;
+    handles.delete(name);
+    const index = definitions.findIndex((definition) => definition.name === name);
+    if (index >= 0) definitions.splice(index, 1);
+    for (const [cancel, pendingName] of pendingInvocations) if (pendingName === name) cancel();
+    for (const instance of instances) {
+      if (instance.name !== name) continue;
+      const timeout = timeouts.get(instance.id);
+      if (timeout !== undefined) clearTimeout(timeout);
+      timeouts.delete(instance.id);
+      instance.settle(undefined, "reset");
+    }
+    instances = instances.filter((instance) => instance.name !== name);
+    notify();
+    return true;
+  }
+
   function close(id: string, result?: unknown, reason: CloseReason = "close") {
     if (reason === "escape" || reason === "backdrop" || reason === "outside") {
       const instance = instances.find((item) => item.id === id && item.open);
@@ -322,6 +404,7 @@ export function createEnvironment(options: EnvironmentOptions = {}) {
 
   return {
     define,
+    disposeDefinition,
     getState,
     subscribe,
     catalog,
@@ -337,11 +420,8 @@ export function createEnvironment(options: EnvironmentOptions = {}) {
       return top ? dismiss(top, "escape") : false;
     },
     backdropPress: () => {
-      const modal = [...instances]
-        .reverse()
-        .find((instance) => instance.open && instance.kind === "modal");
-
-      return modal ? dismiss(modal, "backdrop") : false;
+      const top = topOpen();
+      return snapshot.backdrop.open && top ? dismiss(top, "backdrop") : false;
     },
     outside: (instanceId: string) => {
       const instance = instances.find((item) => item.id === instanceId);

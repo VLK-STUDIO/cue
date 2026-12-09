@@ -31,8 +31,8 @@ export function LandingStage() {
           type="button"
           className="om-button"
           onClick={() => {
-            void confirmDelete.open({ organizationName: "Helios" }).then((deleted) => {
-              setResult(deleted ? "Helios was deleted" : "Helios was kept");
+            void confirmDelete.open({ organizationName: "VLK Studio" }).then((deleted) => {
+              setResult(deleted ? "VLK Studio was deleted" : "VLK Studio was kept");
             });
           }}
         >
@@ -63,12 +63,12 @@ export function UiSdkDemo() {
         type="button"
         className="om-button om-button-primary"
         onClick={() => {
-          void shareProject.open({ project: "Atlas" }).then((copied) => {
+          void shareProject.open({ project: "VLK Studio" }).then((copied) => {
             setResult(copied ? "Link copied" : "Left closed");
           });
         }}
       >
-        Share Atlas
+        Share VLK Studio
       </button>
       <span>{result}</span>
     </div>
@@ -114,6 +114,59 @@ export function StackingDemo() {
     >
       Open a modal
     </button>
+  );
+}
+
+const workspaceCue = createCue();
+const warningCue = createCue();
+const workspace = workspaceCue.modal(
+  "workspace",
+  (_, ctx) => (
+    <Sheet
+      title="Workspace"
+      open={ctx.open}
+      active={ctx.depth === 0}
+      onClose={(reason) => ctx.close(undefined, reason)}
+    >
+      <p>The warning belongs to a separate Cue environment.</p>
+      <button type="button" onClick={() => warning.open()}>
+        Open warning
+      </button>
+    </Sheet>
+  ),
+  { escape: "manual" },
+);
+const warning = warningCue.modal(
+  "warning",
+  (_, ctx) => (
+    <Sheet
+      title="Warning"
+      open={ctx.open}
+      active={ctx.depth === 0}
+      onClose={(reason) => ctx.close(undefined, reason)}
+    >
+      <p>Close this warning to return to the workspace.</p>
+      <button type="button" onClick={() => ctx.close()}>
+        Close warning
+      </button>
+    </Sheet>
+  ),
+  { escape: "manual" },
+);
+
+export function MultipleEnvironmentsDemo() {
+  return (
+    <workspaceCue.Provider>
+      <warningCue.Provider>
+        <button
+          type="button"
+          className="om-button om-button-primary"
+          onClick={() => workspace.open()}
+        >
+          Open workspace
+        </button>
+      </warningCue.Provider>
+    </workspaceCue.Provider>
   );
 }
 
@@ -198,12 +251,12 @@ export function ResultDemo() {
         type="button"
         className="om-button om-button-primary"
         onClick={() => {
-          void confirmDelete.open({ organizationName: "Helios" }).then((deleted) => {
-            setLabel(deleted ? "Helios was deleted" : "Helios was kept");
+          void confirmDelete.open({ organizationName: "VLK Studio" }).then((deleted) => {
+            setLabel(deleted ? "VLK Studio was deleted" : "VLK Studio was kept");
           });
         }}
       >
-        Delete Helios
+        Delete VLK Studio
       </button>
       <span>{label}</span>
     </div>

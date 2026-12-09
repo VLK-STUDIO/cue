@@ -72,7 +72,7 @@ const confirmDelete = cue.modal<{ organizationName: string }, boolean>(
 ```
 
 ```tsx
-const deleted = await confirmDelete.open({ organizationName: "Atlas" });
+const deleted = await confirmDelete.open({ organizationName: "VLK Studio" });
 ```
 
 `open` returns a promise of the result, and that promise has `close`. Required payload keys must be passed. If every key is optional, `open()` can be called with no payload.
@@ -98,6 +98,8 @@ const cue = createCue({
 ## Catalog
 
 `cue.catalog()` lists definitions and their active instances. Definitions with a Standard Schema-compatible input schema can be validated and opened with `cue.invoke(name, payload)`. Check caller authorization in your application before exposing it to an agent.
+
+`invoke` returns a promise with `close()` and `outcome`. Pass `{ signal }` as its third argument to cancel validation or the opening.
 
 ## Lifecycle
 

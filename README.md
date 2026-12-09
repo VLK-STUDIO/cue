@@ -84,7 +84,7 @@ The example uses `@ui-sdk/react` for the dialog. Install it separately; see the 
 Open it from event handlers, effects, or other client code:
 
 ```tsx
-const deleted = await confirmDelete.open({ organizationName: "Atlas" });
+const deleted = await confirmDelete.open({ organizationName: "VLK Studio" });
 ```
 
 `open` returns a promise of the result. Dismissal resolves `undefined`. `cue.dialog` and `cue.popover` take the same shape. Stacked modals share one backdrop. The one behind the front scales down and, with the default `fade` of `0.2`, sits at four fifths opacity. The sixth is gone. The frame positions that stack. The card you render owns focus, its accessible name, and scroll locking.
