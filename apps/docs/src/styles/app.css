@@ -10,6 +10,17 @@
 
 :root {
   --om-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --cue-demo-surface: #fff;
+  --cue-demo-text: #171717;
+  --cue-demo-border: rgb(0 0 0 / 0.08);
+  --cue-demo-muted: rgb(0 0 0 / 0.62);
+  --cue-demo-close: rgb(0 0 0 / 0.45);
+  --cue-demo-close-hover: rgb(0 0 0 / 0.05);
+  --cue-demo-close-hover-text: #171717;
+  --cue-demo-highlight: rgb(0 0 0 / 0.06);
+  --cue-demo-button-border: rgb(0 0 0 / 0.1);
+  --cue-demo-button: #fff;
+  --cue-demo-button-hover: rgb(0 0 0 / 0.04);
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);
@@ -223,10 +234,10 @@ html > body[data-scroll-locked] {
   flex-direction: column;
   gap: 6px;
   padding: 18px 18px 16px;
-  border: 1px solid light-dark(rgb(0 0 0 / 0.08), rgb(255 255 255 / 0.1));
+  border: 1px solid var(--cue-demo-border);
   border-radius: 14px;
-  background: light-dark(#fff, #171717);
-  color: light-dark(#171717, #f4f4f5);
+  background: var(--cue-demo-surface);
+  color: var(--cue-demo-text);
   box-shadow: 0 16px 48px rgb(0 0 0 / 0.32);
 }
 
@@ -244,7 +255,7 @@ html > body[data-scroll-locked] {
 }
 
 .cue-sheet p {
-  color: light-dark(rgb(0 0 0 / 0.62), rgb(255 255 255 / 0.62));
+  color: var(--cue-demo-muted);
   font-size: 13.5px;
   line-height: 1.5;
 }
@@ -261,13 +272,13 @@ html > body[data-scroll-locked] {
   border: 0;
   border-radius: 8px;
   background: transparent;
-  color: light-dark(rgb(0 0 0 / 0.45), rgb(255 255 255 / 0.5));
+  color: var(--cue-demo-close);
   cursor: pointer;
 }
 
 .cue-close:hover {
-  background: light-dark(rgb(0 0 0 / 0.05), rgb(255 255 255 / 0.08));
-  color: light-dark(#171717, #fff);
+  background: var(--cue-demo-close-hover);
+  color: var(--cue-demo-close-hover-text);
 }
 
 .cue-close:active {
@@ -285,10 +296,10 @@ html > body[data-scroll-locked] {
 .cue-menu {
   min-width: 11rem;
   padding: 4px;
-  border: 1px solid light-dark(rgb(0 0 0 / 0.08), rgb(255 255 255 / 0.1));
+  border: 1px solid var(--cue-demo-border);
   border-radius: 10px;
-  background: light-dark(#fff, #171717);
-  color: light-dark(#171717, #f4f4f5);
+  background: var(--cue-demo-surface);
+  color: var(--cue-demo-text);
   box-shadow: 0 12px 32px rgb(0 0 0 / 0.2);
 }
 
@@ -306,7 +317,7 @@ html > body[data-scroll-locked] {
 
 .cue-menu-item[data-highlighted],
 .cue-menu-item:focus-visible {
-  background: light-dark(rgb(0 0 0 / 0.06), rgb(255 255 255 / 0.1));
+  background: var(--cue-demo-highlight);
 }
 
 .cue-sheet button:not(.cue-close),
@@ -317,9 +328,9 @@ html > body[data-scroll-locked] {
   justify-content: center;
   height: 32px;
   padding: 0 12px;
-  border: 1px solid light-dark(rgb(0 0 0 / 0.1), rgb(255 255 255 / 0.12));
+  border: 1px solid var(--cue-demo-button-border);
   border-radius: 8px;
-  background: light-dark(#fff, rgb(255 255 255 / 0.04));
+  background: var(--cue-demo-button);
   color: inherit;
   font: inherit;
   font-size: 13px;
@@ -331,7 +342,7 @@ html > body[data-scroll-locked] {
 
 .cue-sheet button:not(.cue-close):hover,
 [data-cue-frame][data-kind="popover"] button:hover {
-  background: light-dark(rgb(0 0 0 / 0.04), rgb(255 255 255 / 0.08));
+  background: var(--cue-demo-button-hover);
 }
 
 .cue-sheet button:not(.cue-close):active,
@@ -353,10 +364,10 @@ html > body[data-scroll-locked] {
   width: max-content;
   min-width: 11rem;
   padding: 4px;
-  border: 1px solid light-dark(rgb(0 0 0 / 0.08), rgb(255 255 255 / 0.1));
+  border: 1px solid var(--cue-demo-border);
   border-radius: 12px;
-  background: light-dark(#fff, #171717);
-  color: light-dark(#171717, #f4f4f5);
+  background: var(--cue-demo-surface);
+  color: var(--cue-demo-text);
   box-shadow: 0 16px 40px rgb(0 0 0 / 0.28);
 }
 
@@ -438,6 +449,17 @@ html > body[data-scroll-locked] {
 }
 
 .dark {
+  --cue-demo-surface: #171717;
+  --cue-demo-text: #f4f4f5;
+  --cue-demo-border: rgb(255 255 255 / 0.1);
+  --cue-demo-muted: rgb(255 255 255 / 0.62);
+  --cue-demo-close: rgb(255 255 255 / 0.5);
+  --cue-demo-close-hover: rgb(255 255 255 / 0.08);
+  --cue-demo-close-hover-text: #fff;
+  --cue-demo-highlight: rgb(255 255 255 / 0.1);
+  --cue-demo-button-border: rgb(255 255 255 / 0.12);
+  --cue-demo-button: rgb(255 255 255 / 0.04);
+  --cue-demo-button-hover: rgb(255 255 255 / 0.08);
   --background: oklch(0.145 0 0);
   --foreground: oklch(0.985 0 0);
   --card: oklch(0.205 0 0);

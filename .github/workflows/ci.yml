@@ -56,6 +56,9 @@ jobs:
       - name: Build
         run: pnpm exec turbo run build
 
+      - name: Production browser integration test
+        run: pnpm --filter docs exec playwright test --config playwright.production.config.ts
+
       - name: Check versioning
         run: pnpm test:versioning
 
