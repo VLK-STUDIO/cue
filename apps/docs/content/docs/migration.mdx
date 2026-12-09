@@ -3,10 +3,12 @@ title: Migrating from v1
 description: Move v1 overlays to named v2 definitions.
 ---
 
-Mount `<cue.Provider>` in place of `<cue.OverlayProvider>`. Replace `cue.createOverlay(render)` with `cue.modal(name, render)`, `cue.dialog(name, render)`, or `cue.popover(name, render)`. Names must be unique within the environment.
+Mount the provider in place of `<cue.OverlayProvider>`. Export it as `const CueProvider = cue.Provider` and render `<CueProvider>` from a Server Component. A client tree can render `<cue.Provider>` directly. Replace `cue.createOverlay(render)` with `cue.modal(name, render)`, `cue.dialog(name, render)`, or `cue.popover(name, render)`. Names must be unique within the environment.
 
 `open()` now returns a promise with a `close` method. Replace `openAsync(props)` with `open(props)`, and replace the old close function returned by `open()` with `const pending = handle.open(props); pending.close(result)`. Change `ctx.close({ result })` to `ctx.close(result)`.
 
 Import `@vlkoss/cue/styles.css` for the shared backdrop and stack motion. The default modal contributes a backdrop; use `{ backdrop: false }` to opt out or pass a backdrop component to replace it. Set `scale: false` on `createCue` if you do not want stack motion.
 
-Rename `delay` to `exitMs`. The `components` map is gone; import shared components in your overlay module. Cue does not provide a focus trap, an accessible name, or scroll locking. Use an accessible dialog as shown in [UI SDK](/docs/ui-sdk), and check its dismissal policy when integrating it.
+Rename `delay` to `exitMs`. The `components` map is gone; import shared components in your overlay module. Cue does not provide a focus trap, an accessible name, or scroll locking. Use an accessible dialog as shown in [UI SDK](/docs/ui-sdk) or [Base UI](/docs/base-ui), and give Escape to one of the two libraries.
+
+These v1 paths redirect: `/docs/shadcn`, `/docs/customization`, `/docs/plugins`, `/docs/examples`, `/docs/examples/default`, `/docs/examples/open-async`, `/docs/examples/stacking`, and `/docs/examples/typed-props`.

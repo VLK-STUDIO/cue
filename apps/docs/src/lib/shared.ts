@@ -3,7 +3,9 @@ import { createGetUrl } from "fumadocs-core/source";
 export const appName = "cue";
 export const packageName = "@vlkoss/cue";
 export const siteUrl = "https://cue.vlkstudio.com";
-export const siteDescription = "Open a modal, a dialog, or a popover from anywhere.";
+export const siteHeadline = "Define once. Open from anywhere.";
+export const siteDescription =
+  "React overlays with typed results, shared stacks, and named interactions that applications and agents can call. Bring your own UI.";
 
 export const docsRoute = "/docs";
 export const docsImageRoute = "/og/docs";

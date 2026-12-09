@@ -1,10 +1,20 @@
 import { createMiddleware, createCsrfMiddleware, createStart } from "@tanstack/react-start";
 import { isMarkdownPreferred } from "fumadocs-core/negotiation";
 import { redirect } from "@tanstack/react-router";
+import { legacyDocsPath } from "@/lib/legacy-docs";
 import { docsRoute, encodeMarkdownUrl } from "@/lib/shared";
 
 const csrfMiddleware = createCsrfMiddleware({
   filter: (ctx) => ctx.handlerType === "serverFn",
+});
+
+const legacyDocsMiddleware = createMiddleware().server(({ next, request }) => {
+  const url = new URL(request.url);
+  const target = legacyDocsPath(url.pathname);
+  if (!target) return next();
+
+  url.pathname = target;
+  throw redirect({ href: url.href });
 });
 
 const llmMiddleware = createMiddleware().server(({ next, request }) => {
@@ -30,6 +40,6 @@ const llmMiddleware = createMiddleware().server(({ next, request }) => {
 
 export const startInstance = createStart(() => {
   return {
-    requestMiddleware: [csrfMiddleware, llmMiddleware],
+    requestMiddleware: [legacyDocsMiddleware, csrfMiddleware, llmMiddleware],
   };
 });

@@ -106,8 +106,12 @@ Closes every live instance of that definition. Each pending `open` resolves with
 ## `cue.Provider`
 
 ```tsx
-<cue.Provider>{children}</cue.Provider>
+export const CueProvider = cue.Provider;
+
+<CueProvider>{children}</CueProvider>;
 ```
+
+`CueProvider` and `cue.Provider` are the same component. A Next.js server layout sees `cue.Provider` as `undefined`, so it imports `CueProvider`. See [Getting started](/docs).
 
 Portals the backdrop and the frames to `document.body`, or to `container`. A second provider for the same environment renders children only and warns in development. Unmounting the provider resolves pending `open` calls as `undefined` and clears the stack.
 

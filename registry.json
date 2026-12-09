@@ -8,7 +8,7 @@
       "type": "registry:lib",
       "title": "Cue",
       "author": "VLK Studio",
-      "description": "A Cue environment for modals, dialogs, and popovers. Open them from anywhere, with one shared stack.",
+      "description": "Cue 2 environment for modals, dialogs, and popovers. Exports cue and CueProvider. Open a named overlay from anywhere, with one shared stack.",
       "dependencies": ["@vlkoss/cue"],
       "files": [
         {

@@ -1,11 +1,11 @@
 # cue
 
-Cue gives a React app one environment for modals, dialogs, and popovers. Create it once, define overlays from that instance, and open them from anywhere.
+Define an overlay once and open it from anywhere in a React app. This repository is Cue 2.
 
 ## Install
 
 ```sh
-npm i @vlkoss/cue
+npm i @vlkoss/cue@2
 ```
 
 Import the sheet once. It positions the stack, fades the backdrop, and runs the enter and exit motion.
@@ -19,24 +19,25 @@ Cue leaves the card's appearance to your app. Copy the [UI SDK starter styles](h
 ## Create a Cue
 
 ```tsx
-// components/cue.ts
+// components/cue.tsx
 "use client";
 
 import { createCue } from "@vlkoss/cue";
 
 export const cue = createCue();
+export const CueProvider = cue.Provider;
 ```
 
-Mount that instance once:
+Mount that binding once. A Next.js server layout sees `cue.Provider` as `undefined`, so it imports `CueProvider`.
 
 ```tsx
-import { cue } from "./components/cue";
+import { CueProvider } from "./components/cue";
 
 export function App() {
   return (
-    <cue.Provider>
+    <CueProvider>
       <Page />
-    </cue.Provider>
+    </CueProvider>
   );
 }
 ```
@@ -81,7 +82,7 @@ export const confirmDelete = cue.modal<{ organizationName: string }, boolean>(
 );
 ```
 
-The example uses `@ui-sdk/react` for the dialog. Install it separately; see the [UI SDK guide](https://cue.vlkstudio.com/docs/ui-sdk) for the integration.
+The example uses `@ui-sdk/react` for the dialog. Install it separately. Copy the [UI SDK adapter](https://cue.vlkstudio.com/docs/ui-sdk#adapter) so this wiring lives in one file. Base UI and shadcn use the [other adapter](https://cue.vlkstudio.com/docs/base-ui).
 
 Open it from event handlers, effects, or other client code:
 

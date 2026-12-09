@@ -16,9 +16,15 @@ Cue is the npm package \`${packageName}\`. Use it when a React app needs program
 
 ## Key facts
 - Package: ${packageName}
+- Version: 2. Install with \`npm i ${packageName}@2\`
 - License: MIT
 - Runtime: React 18+
 - Language: TypeScript
+- Cue positions the stack, draws one backdrop, and runs the motion. The card traps focus, names the overlay, and locks scroll.
+- When the card handles Escape, set \`escape: "manual"\` and pass the reason to \`ctx.close\`. Leave the card's own backdrop out.
+- Next.js: export \`const CueProvider = cue.Provider\` from the client module. A server layout imports \`CueProvider\`. \`cue.Provider\` is undefined in that layout.
+- \`cue.invoke\` validates input. It does not authorize the caller.
+- Coding-agent skill: ${githubUrl}/blob/main/skills/cue/SKILL.md
 
 ## Documentation
 

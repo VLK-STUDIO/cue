@@ -11,7 +11,58 @@ npm i @vlkoss/cue @ui-sdk/react
 
 Import `@vlkoss/cue/styles.css` once in your app, as shown in [getting started](/docs).
 
-Leave `DialogBackdrop` out. Cue supplies the dim. Render `DialogContent` inline so it stays in the frame and scales with it. Set `modal` on the front modal for focus trapping, page isolation, and scroll locking. In full modal mode UI SDK makes Cue's backdrop inert, so let UI SDK handle outside presses and report them to Cue.
+Leave `DialogBackdrop` out. Cue supplies the dim. Render `DialogContent` inline so it stays in the frame and scales with it. Set `modal` on the front modal for focus trapping, page isolation, and scroll locking. In full modal mode UI SDK makes Cue's backdrop inert, so UI SDK handles outside presses and reports them to Cue.
+
+## Adapter
+
+Copy `CueDialog` once. The expanded example under it is the same wiring.
+
+```tsx
+"use client";
+
+import type { ReactNode } from "react";
+import { Dialog, DialogContent } from "@ui-sdk/react/dialog";
+import type { OverlayContext } from "@vlkoss/cue";
+
+function dismissal(reason: string | undefined) {
+  if (reason === "escape-key") {
+    return "escape" as const;
+  }
+  if (reason === "outside-press") {
+    return "backdrop" as const;
+  }
+  return undefined;
+}
+
+export function CueDialog<Result>({
+  ctx,
+  modal = true,
+  children,
+}: {
+  ctx: OverlayContext<Result>;
+  modal?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <Dialog
+      open={ctx.open}
+      modal={modal && (ctx.depth ?? 0) === 0}
+      closeOnOutsidePress
+      onOpenChange={(open, details) => {
+        if (!open) {
+          ctx.close(undefined, dismissal(details.reason));
+        }
+      }}
+    >
+      <DialogContent inline keepMounted className="cue-sheet">
+        {children}
+      </DialogContent>
+    </Dialog>
+  );
+}
+```
+
+Pass `modal={false}` for a `cue.dialog`. Pair the component with `{ escape: "manual" }` on the definition. For Base UI or shadcn, use the [Base UI adapter](/docs/base-ui) instead.
 
 <Demo>
   <DemoPreview>
@@ -36,7 +87,7 @@ export const shareProject = cue.modal<{ project: string }, boolean>(
       modal={ctx.depth === 0}
       closeOnOutsidePress
       onOpenChange={(next, details) => {
-        if (!next)
+        if (!next) {
           ctx.close(
             details.returnValue === "copy",
             details.reason === "escape-key"
@@ -45,6 +96,7 @@ export const shareProject = cue.modal<{ project: string }, boolean>(
                 ? "backdrop"
                 : undefined,
           );
+        }
       }}
     >
       <DialogContent inline keepMounted className="cue-sheet">

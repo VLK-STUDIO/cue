@@ -22,7 +22,7 @@ export const stackLayer = cue.modal<{ level: number }>(
       modal={ctx.depth === 0}
       closeOnOutsidePress
       onOpenChange={(open, details) => {
-        if (!open)
+        if (!open) {
           ctx.close(
             undefined,
             details.reason === "escape-key"
@@ -31,6 +31,7 @@ export const stackLayer = cue.modal<{ level: number }>(
                 ? "backdrop"
                 : undefined,
           );
+        }
       }}
     >
       <DialogContent inline keepMounted className="cue-sheet">

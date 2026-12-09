@@ -1,11 +1,19 @@
 # @vlkoss/cue
 
-Modals, dialogs, and popovers for React. One Cue environment, opened from anywhere.
+Cue 2. Define an overlay once and open it from anywhere in a React app.
 
 ## Install
 
 ```sh
-npm i @vlkoss/cue
+npm i @vlkoss/cue@2
+```
+
+```tsx
+const confirmed = await confirmDelete.open({ id });
+
+if (confirmed) {
+  await deleteProject(id);
+}
 ```
 
 ```css
@@ -23,19 +31,22 @@ import { createEnvironment } from "@vlkoss/cue/core";
 ## Create a Cue
 
 ```tsx
+"use client";
+
 import { createCue } from "@vlkoss/cue";
 
 export const cue = createCue();
+export const CueProvider = cue.Provider;
 ```
 
-Mount its provider once:
+Mount `CueProvider` once. A Next.js server layout sees `cue.Provider` as `undefined`, so it imports `CueProvider`.
 
 ```tsx
-<cue.Provider>{children}</cue.Provider>
+<CueProvider>{children}</CueProvider>
 ```
 
 Define an overlay from that instance. The render function receives the payload, then the instance context.
-This example uses `@ui-sdk/react`, which you install separately.
+This example uses `@ui-sdk/react`, which you install separately. The [UI SDK adapter](https://cue.vlkstudio.com/docs/ui-sdk#adapter) is the same wiring in one component. [Base UI and shadcn](https://cue.vlkstudio.com/docs/base-ui) have their own.
 
 ```tsx
 import { Dialog, DialogContent, DialogTitle } from "@ui-sdk/react/dialog";

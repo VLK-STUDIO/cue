@@ -1,0 +1,25 @@
+{
+  "name": "next-rsc",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "next build --webpack",
+    "check-types": "tsc --noEmit",
+    "lint": "oxlint",
+    "format": "oxfmt --check"
+  },
+  "dependencies": {
+    "@vlkoss/cue": "workspace:*",
+    "next": "^16.0.7",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8"
+  },
+  "devDependencies": {
+    "@types/node": "^26.4.1",
+    "@types/react": "^19.2.18",
+    "@types/react-dom": "^19.2.5",
+    "oxfmt": "^0.66.0",
+    "oxlint": "^1.81.0",
+    "typescript": "7.0.2"
+  }
+}

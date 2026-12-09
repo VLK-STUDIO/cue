@@ -9,6 +9,7 @@
     "apps/docs/.source/**",
     "apps/docs/.tanstack/**",
     "apps/docs/.output/**",
-    "apps/docs/.nitro/**"
+    "apps/docs/.nitro/**",
+    "**/.next/**"
   ]
 }

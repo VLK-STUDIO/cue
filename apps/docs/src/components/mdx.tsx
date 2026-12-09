@@ -3,8 +3,10 @@ import * as TabsComponents from "fumadocs-ui/components/tabs";
 import type { MDXComponents } from "mdx/types";
 import { Demo, DemoPreview } from "./demo";
 import {
+  BaseUiDemo,
   KindsDemo,
   MultipleEnvironmentsDemo,
+  ProjectDemo,
   ResultDemo,
   ScaleDemo,
   StackingDemo,
@@ -17,7 +19,9 @@ export function getMDXComponents(components?: MDXComponents) {
     ...TabsComponents,
     Demo,
     DemoPreview,
+    BaseUiDemo,
     KindsDemo,
+    ProjectDemo,
     MultipleEnvironmentsDemo,
     ResultDemo,
     ScaleDemo,

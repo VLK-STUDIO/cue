@@ -1,0 +1,121 @@
+---
+title: Base UI and shadcn
+description: Render a Base UI dialog inside a Cue frame. Leave the backdrop to Cue.
+---
+
+[Base UI](https://base-ui.com/react/components/dialog) supplies the dialog behavior. Cue keeps the stack, the shared dim, and the motion. shadcn's current dialog is Base UI, so the same recipe covers it.
+
+`Dialog.Popup` has to be rendered inside `Dialog.Portal`. Point that portal at the Cue frame so the card scales with the stack. Leave `Dialog.Backdrop` out. Cue already draws the dim. Set `modal` on the front overlay so Base UI traps focus and locks scroll. Set `escape: "manual"` and report Escape and outside presses back to Cue.
+
+Base UI's modal mode also inserts a transparent layer used for outside-press detection. The frame is transformed, so that layer stays inside the frame. The popup uses `position: relative` to paint above it. `keepMounted` and `hidden={false}` leave the card in place while the frame runs its exit.
+
+<Demo>
+  <DemoPreview>
+    <BaseUiDemo />
+  </DemoPreview>
+
+```tsx
+renameProject.open({ project: "Northwind" });
+```
+
+</Demo>
+
+## Adapter
+
+Copy this into the app. It is not exported by `@vlkoss/cue`.
+
+```tsx
+"use client";
+
+import { useCallback, useState, type ReactNode } from "react";
+import { Dialog } from "@base-ui/react/dialog";
+import type { OverlayContext } from "@vlkoss/cue";
+
+function CueFrame({ children }: { children: (frame: HTMLElement) => ReactNode }) {
+  const [frame, setFrame] = useState<HTMLElement | null>(null);
+  const ref = useCallback((node: HTMLDivElement | null) => {
+    setFrame(node?.closest<HTMLElement>("[data-cue-frame]") ?? null);
+  }, []);
+
+  return (
+    <div ref={ref} style={{ display: "contents" }}>
+      {frame ? children(frame) : null}
+    </div>
+  );
+}
+
+function dismissal(reason: string | undefined) {
+  if (reason === "escape-key") {
+    return "escape" as const;
+  }
+  if (reason === "outside-press") {
+    return "backdrop" as const;
+  }
+  return undefined;
+}
+
+export function BaseCueDialog<Result>({
+  ctx,
+  title,
+  children,
+}: {
+  ctx: OverlayContext<Result>;
+  title: string;
+  children?: ReactNode;
+}) {
+  return (
+    <CueFrame>
+      {(frame) => (
+        <Dialog.Root
+          open={ctx.open}
+          modal={(ctx.depth ?? 0) === 0}
+          onOpenChange={(open, details) => {
+            if (!open) {
+              ctx.close(undefined, dismissal(details.reason));
+            }
+          }}
+        >
+          <Dialog.Portal container={frame} keepMounted style={{ display: "contents" }}>
+            <Dialog.Popup
+              className="cue-sheet"
+              hidden={false}
+              style={{ position: "relative", zIndex: 1, width: "100%" }}
+            >
+              <Dialog.Title>{title}</Dialog.Title>
+              {children}
+            </Dialog.Popup>
+          </Dialog.Portal>
+        </Dialog.Root>
+      )}
+    </CueFrame>
+  );
+}
+```
+
+```tsx
+export const renameProject = cue.modal<{ project: string }, string>(
+  "rename-project",
+  (props, ctx) => (
+    <BaseCueDialog ctx={ctx} title={`Rename ${props.project}`}>
+      <button type="button" onClick={() => ctx.close(props.project)}>
+        Save
+      </button>
+    </BaseCueDialog>
+  ),
+  { escape: "manual" },
+);
+```
+
+Buttons call `ctx.close(result)` themselves. Escape and an outside press go through `onOpenChange` and resolve `undefined`. The card styles are the [starter styles](/docs/ui-sdk#starter-styles).
+
+## shadcn
+
+The registry item installs the client module, including `CueProvider`:
+
+```npm
+npx shadcn@latest add https://cue.vlkstudio.com/r/cue.json
+```
+
+It does not install a dialog. The generated `DialogContent` portals to `document.body` and renders its own overlay. Use that component for dialogs that are not in the stack. A Cue overlay uses `BaseCueDialog` above, so the card stays in the frame and Cue keeps the one dim.
+
+A project still on the Radix dialog follows the same split. One library handles Escape. The card stays in the frame. The extra backdrop stays out.

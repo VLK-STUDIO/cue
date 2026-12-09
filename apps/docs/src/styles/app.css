@@ -70,9 +70,9 @@
 }
 
 .om-logo-hero {
-  width: clamp(4.75rem, 14vw, 7rem);
-  height: clamp(4.75rem, 14vw, 7rem);
-  margin-bottom: 1.35rem;
+  width: clamp(3.25rem, 8vw, 4.25rem);
+  height: clamp(3.25rem, 8vw, 4.25rem);
+  margin-bottom: 1rem;
   color: var(--color-fd-foreground);
 }
 
@@ -83,77 +83,6 @@ html {
 html > body[data-scroll-locked] {
   margin-right: 0px !important;
   --removed-body-scroll-bar-size: 0px !important;
-}
-
-/* Landing: Vaul-inspired centered hero */
-.om-landing {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 4rem 1.5rem 6rem;
-  text-align: center;
-}
-
-.om-landing-title {
-  margin: 0;
-  font-size: clamp(2.5rem, 6vw, 3.75rem);
-  font-weight: 700;
-  letter-spacing: -0.04em;
-  line-height: 1.05;
-  color: var(--color-fd-foreground);
-}
-
-.om-landing-tagline {
-  margin: 0.85rem 0 0;
-  max-width: 28rem;
-  font-size: 1.125rem;
-  line-height: 1.5;
-  color: var(--color-fd-muted-foreground);
-}
-
-.om-landing-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 0.75rem;
-  margin-top: 1.75rem;
-}
-
-.om-stage {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.85rem;
-  margin-top: 1.75rem;
-}
-
-.om-stage .om-landing-actions {
-  margin-top: 0;
-}
-
-.om-stage-result {
-  margin: 0;
-  min-height: 1.4em;
-  font-size: 0.95rem;
-  color: var(--color-fd-muted-foreground);
-}
-
-.om-landing-docs {
-  margin-top: 1.5rem;
-  font-size: 0.95rem;
-  color: var(--color-fd-foreground);
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
-  transition: color 150ms var(--om-ease-out);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .om-landing-docs:hover {
-    color: var(--color-fd-muted-foreground);
-  }
 }
 
 /* Shared controls */
@@ -220,6 +149,86 @@ html > body[data-scroll-locked] {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
+}
+
+.om-project {
+  display: grid;
+  gap: 0.85rem;
+  width: 100%;
+  text-align: left;
+}
+
+.om-project-main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.om-project-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-weight: 600;
+}
+
+.om-command {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.om-command input,
+.cue-field {
+  box-sizing: border-box;
+  min-width: 0;
+  border: 1px solid var(--color-fd-border);
+  border-radius: 999px;
+  background: var(--color-fd-background);
+  color: var(--color-fd-foreground);
+  font: inherit;
+  font-size: 0.875rem;
+}
+
+.om-command input {
+  flex: 1;
+  padding: 0.55rem 0.9rem;
+}
+
+.cue-label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.cue-field {
+  width: 100%;
+  padding: 0.45rem 0.7rem;
+  border-radius: 8px;
+  border-color: var(--cue-demo-button-border);
+  background: var(--cue-demo-button);
+  color: inherit;
+}
+
+.om-command input:focus-visible,
+.cue-field:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.om-project-log {
+  margin: 0;
+  padding: 0.75rem 0.85rem;
+  border: 1px solid var(--color-fd-border);
+  border-radius: 0.75rem;
+  background: var(--color-fd-background);
+  color: var(--color-fd-muted-foreground);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.75rem;
+  line-height: 1.55;
+  white-space: pre-wrap;
 }
 
 /* Docs treatment for Cue frames. The library only positions and animates the stack. */
@@ -395,8 +404,7 @@ html > body[data-scroll-locked] {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .om-button,
-  .om-landing-docs {
+  .om-button {
     transition: none;
   }
 

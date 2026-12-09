@@ -23,7 +23,7 @@ export const settings = cue.modal(
       modal={ctx.depth === 0}
       closeOnOutsidePress
       onOpenChange={(open, details) => {
-        if (!open)
+        if (!open) {
           ctx.close(
             undefined,
             details.reason === "escape-key"
@@ -32,6 +32,7 @@ export const settings = cue.modal(
                 ? "backdrop"
                 : undefined,
           );
+        }
       }}
     >
       <DialogContent inline keepMounted className="cue-sheet">
@@ -52,7 +53,9 @@ export const note = cue.dialog(
       open={ctx.open}
       modal={false}
       onOpenChange={(open, details) => {
-        if (!open) ctx.close(undefined, details.reason === "escape-key" ? "escape" : undefined);
+        if (!open) {
+          ctx.close(undefined, details.reason === "escape-key" ? "escape" : undefined);
+        }
       }}
     >
       <DialogContent inline keepMounted className="cue-sheet">
@@ -102,7 +105,7 @@ const help = cue.popover(
     <Popover
       open={ctx.open}
       onOpenChange={(open, details) => {
-        if (!open)
+        if (!open) {
           ctx.close(
             undefined,
             details.reason === "escape-key"
@@ -111,6 +114,7 @@ const help = cue.popover(
                 ? "outside"
                 : undefined,
           );
+        }
       }}
     >
       <PopoverContent

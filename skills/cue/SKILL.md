@@ -1,0 +1,58 @@
+---
+name: cue
+description: Integrate @vlkoss/cue in a React app. Use when installing Cue, defining a modal, dialog, or popover, mounting the provider from a Server Component, or wiring UI SDK, Base UI, or shadcn focus and dismissal.
+---
+
+# Cue
+
+Cue 2 is the npm package `@vlkoss/cue`. Install `@vlkoss/cue@2`. Import `@vlkoss/cue/styles.css` once. The sheet positions the stack, draws one backdrop, and runs the motion.
+
+Docs: https://cue.vlkstudio.com/docs
+
+## Provider
+
+Create the environment in a client module. Export the provider as its own binding.
+
+```tsx
+"use client";
+
+import { createCue } from "@vlkoss/cue";
+
+export const cue = createCue();
+export const CueProvider = cue.Provider;
+```
+
+A Next.js root layout is a Server Component. It imports `CueProvider`. `cue.Provider` is undefined in that layout.
+
+Done when the server layout's JSX uses the `CueProvider` binding.
+
+## Definitions
+
+Give every overlay a name. `open` returns a promise. Dismissal, Escape, and `close()` with no value resolve `undefined`.
+
+```tsx
+const confirmed = await confirmDelete.open({ id });
+if (confirmed) await deleteProject(id);
+```
+
+`cue.modal` blocks the page and joins the stack. `cue.dialog` floats while the page still takes input. `cue.popover` anchors to an element and closes on an outside press.
+
+An overlay that one screen owns, and that nothing else opens, stays in that screen's state.
+
+## Card
+
+The card traps focus, names the overlay, isolates the page, and locks scroll. Cue does not.
+
+Leave Escape to one library. When the card handles it, set `escape: "manual"` on the definition and pass the reason into `ctx.close`. Leave the card library's backdrop out. Cue already draws the dim.
+
+UI SDK: render `DialogContent` with `inline` and `keepMounted`. The adapter on the UI SDK docs page is the copyable form. Set the dialog's `modal` only when `ctx.depth` is `0`.
+
+Base UI and the current shadcn dialog: `Dialog.Popup` has to sit in `Dialog.Portal`. Point that portal at the Cue frame, `[data-cue-frame]`. Set `keepMounted`. Do not render `Dialog.Backdrop`. The generated shadcn `DialogContent` portals to `document.body` and paints its own overlay. Use it for dialogs that are not in the Cue stack. Cue overlays use the portal-into-frame recipe on the Base UI docs page.
+
+`onDismiss` returning `false` refuses Cue's dismissal. Set the same refusal on the card, or the card still closes itself.
+
+## Agents
+
+`cue.catalog()` lists names, kinds, and open instances. `cue.invoke(name, payload)` validates a Standard Schema and opens that definition. Validation is not authorization. Decide which callers may discover and invoke each name before exposing the catalog.
+
+Done when each Cue overlay gets its focus trap from the card, Escape is handled by one library, and any server layout imports `CueProvider`.

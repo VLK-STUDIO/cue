@@ -1,0 +1,24 @@
+---
+title: One definition
+description: Open the same overlay from a button, a command, and an agent.
+---
+
+The editor is one named definition. The project row, the command, and the agent button all open it. Delete opens a second definition on the same stack. The panel reads `cue.catalog()` for those two names, plus the payload and the result.
+
+<Demo>
+  <DemoPreview>
+    <ProjectDemo />
+  </DemoPreview>
+
+```tsx
+const saved = await editProject.open({ projectId: "p1" });
+if (!saved) {
+  return;
+}
+
+const savedByName = await cue.invoke("edit-project", { projectId: "p1" });
+```
+
+</Demo>
+
+`open` is the typed call. `invoke` is the call a caller makes when it only has the name. `invoke` checks the definition's input schema. It does not decide who is allowed to call it. See [Agents](/docs/agents).

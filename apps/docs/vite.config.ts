@@ -4,7 +4,7 @@ import { defineConfig } from "vite";
 import tailwindcss from "@tailwindcss/vite";
 import { fumadocsMdx } from "fumadocs-mdx/vite";
 import { nitro } from "nitro/vite";
-import { ogImageDevFetchFix } from "./vite.og-dev-fix";
+import { ogImageDevFetchFix } from "./vite.og-dev-fix.ts";
 
 export default defineConfig({
   server: {

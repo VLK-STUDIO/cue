@@ -3,7 +3,7 @@ import * as React from "react";
 import appCss from "@/styles/app.css?url";
 import { RootProvider } from "fumadocs-ui/provider/tanstack";
 import { appName, siteDescription } from "@/lib/shared";
-import { cue } from "@/components/cue";
+import { CueProvider } from "@/components/cue";
 import { jsonLdScript, siteGraph } from "@/lib/seo";
 
 export const Route = createRootRoute({
@@ -43,9 +43,9 @@ function RootComponent() {
       </head>
       <body className="flex flex-col min-h-screen">
         <RootProvider>
-          <cue.Provider>
+          <CueProvider>
             <Outlet />
-          </cue.Provider>
+          </CueProvider>
         </RootProvider>
         <Scripts />
       </body>

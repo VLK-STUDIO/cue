@@ -25,6 +25,7 @@ playwright-report
 
 # Build Outputs
 .next/
+*.tsbuildinfo
 out/
 build
 dist

@@ -1,0 +1,172 @@
+.cue-landing .om-home {
+  padding: 0 1.5rem;
+}
+.cue-home {
+  width: min(640px, 100%);
+  margin-inline: auto;
+  color: var(--color-fd-foreground);
+}
+.cue-home-hero {
+  padding: 76px 0 96px;
+  text-align: center;
+}
+.cue-home-logo {
+  width: 32px;
+  height: 32px;
+  margin: 0 auto 8px;
+}
+.cue-home-hero h1 {
+  margin: 0 0 10px;
+  font-size: 48px;
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: -0.045em;
+}
+.cue-home-hero > p {
+  max-width: 440px;
+  margin: 0 auto 24px;
+  font-size: 17px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.cue-home-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+.cue-home-hero .cue-home-actions {
+  justify-content: center;
+}
+.cue-home .om-button:disabled {
+  cursor: default;
+  opacity: 0.65;
+}
+.cue-home-docs {
+  display: inline-block;
+  margin-top: 12px;
+  color: var(--color-fd-muted-foreground);
+  font-size: 14px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.cue-home-section {
+  margin-bottom: 64px;
+}
+.cue-home-section h2 {
+  margin: 0 0 12px;
+  font-size: 16px;
+  line-height: 1.5;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+.cue-home-section > p {
+  margin: 0 0 16px;
+  font-size: 15px;
+  line-height: 1.65;
+  text-wrap: pretty;
+}
+.cue-home-section > p code {
+  font-size: 0.9em;
+}
+.cue-home-install {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 42px;
+  gap: 12px;
+  padding: 6px 8px 6px 14px;
+  border: 1px solid var(--color-fd-border);
+  border-radius: 6px;
+  background: var(--color-fd-card);
+}
+.cue-home-install code {
+  font-size: 13px;
+}
+.cue-home-install code span:first-child {
+  color: var(--color-fd-muted-foreground);
+}
+.cue-home-install .om-button {
+  padding: 0.2rem 0.55rem;
+  font-size: 0.75rem;
+}
+.cue-home-code {
+  min-width: 0;
+  margin: 16px 0;
+  border: 1px solid var(--color-fd-border);
+  border-radius: 6px;
+  background: var(--color-fd-card);
+  overflow: hidden;
+}
+.cue-home-code .shiki {
+  margin: 0;
+  padding: 16px;
+  overflow-x: auto;
+  border: 0;
+  background: transparent !important;
+  font-size: 13px;
+  line-height: 1.8;
+}
+.cue-home-code code,
+.cue-home-install code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+.cue-home-code .line {
+  white-space: pre;
+}
+.cue-home-section .cue-home-result {
+  margin: 12px 0;
+  color: var(--color-fd-muted-foreground);
+  font-size: 13px;
+}
+.cue-home-result:empty {
+  display: none;
+}
+.cue-home-link {
+  display: block;
+  width: fit-content;
+  margin-top: 12px;
+  color: var(--color-fd-muted-foreground);
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.cue-home-section .cue-home-note {
+  margin: 14px 0 0;
+  color: var(--color-fd-muted-foreground);
+  font-size: 13px;
+}
+.cue-home-footer {
+  padding: 0 0 40px;
+  color: var(--color-fd-muted-foreground);
+  font-size: 13px;
+}
+.cue-home-footer a {
+  color: var(--color-fd-foreground);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.cue-home :is(button, a):focus-visible {
+  outline: 2px solid var(--color-fd-foreground);
+  outline-offset: 3px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .cue-home-docs:hover,
+  .cue-home-link:hover {
+    color: var(--color-fd-foreground);
+  }
+}
+@media (max-width: 480px) {
+  .cue-home-hero {
+    padding: 56px 0 72px;
+  }
+  .cue-home-hero > p {
+    font-size: 16px;
+  }
+  .cue-home-section {
+    margin-bottom: 48px;
+  }
+  .cue-home-code .shiki {
+    font-size: 12px;
+  }
+}

@@ -1,99 +1,113 @@
 ---
 title: Getting started
-description: Create a Cue environment and open a modal from anywhere.
+description: Install Cue, define a modal, then open it from anywhere.
 ---
 
-Create one Cue environment, mount its provider, and open overlays from that instance.
+These pages describe Cue 2.
 
 ## Install
 
 ```npm
-npm i @vlkoss/cue @ui-sdk/react
+npm i @vlkoss/cue@2
 ```
 
-Import the sheet once. It positions the stack, fades the backdrop, and runs the enter and exit motion. Your own CSS styles the card. Focus, the accessible name, and scroll locking stay on that card.
+Import the sheet once. It positions the stack, fades the backdrop, and runs the enter and exit motion. Your CSS styles the card. Focus, the accessible name, and scroll locking stay on that card.
 
 ```css
 @import "@vlkoss/cue/styles.css";
 ```
 
-The examples use UI SDK for accessible dialogs. For card and button styles to copy into your app, see the [UI SDK starter](/docs/ui-sdk#starter-styles).
-
 ## Create a Cue
 
 ```tsx
-// components/cue.ts
+// components/cue.tsx
 "use client";
 
 import { createCue } from "@vlkoss/cue";
 
 export const cue = createCue();
+export const CueProvider = cue.Provider;
 ```
 
-## Mount the provider
+Export `CueProvider` as its own binding. A Next.js server layout sees `cue.Provider` as `undefined`. Import `CueProvider`.
+
+`createCue()`, `cue.modal()`, `cue.dialog()`, and `cue.popover()` do not use hooks, so the client module can call them at module scope.
+
+## Mount it
 
 ```tsx
-import { cue } from "./components/cue";
+import { CueProvider } from "./components/cue";
 
 export function App() {
   return (
-    <cue.Provider>
+    <CueProvider>
       <Page />
-    </cue.Provider>
+    </CueProvider>
   );
 }
 ```
 
-## Open a modal
-
-The first argument is the overlay's name. The render function receives the payload, then the instance context.
+In the Next.js App Router that import belongs in the root layout:
 
 ```tsx
-import { cue } from "./components/cue";
-import { Dialog, DialogContent, DialogTitle } from "@ui-sdk/react/dialog";
+// app/layout.tsx
+import { CueProvider } from "@/components/cue";
 
-export const confirmDelete = cue.modal<{ organizationName: string }, boolean>(
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html>
+      <body>
+        <CueProvider>{children}</CueProvider>
+      </body>
+    </html>
+  );
+}
+```
+
+The [Next.js example on GitHub](https://github.com/VLK-STUDIO/cue/tree/main/apps/next-rsc) builds this layout.
+
+## Define a modal
+
+The definition uses a UI SDK adapter you copy into the app. That adapter is not part of `@vlkoss/cue`. The component and the starter styles are on the [UI SDK](/docs/ui-sdk#adapter) page. Base UI and shadcn use a [different adapter](/docs/base-ui).
+
+```tsx
+import { DialogTitle } from "@ui-sdk/react/dialog";
+import { cue } from "./components/cue";
+import { CueDialog } from "./components/cue-dialog";
+
+export const confirmDelete = cue.modal<{ id: string }, boolean>(
   "confirm-delete",
-  (props, ctx) => (
-    <Dialog
-      open={ctx.open}
-      modal={ctx.depth === 0}
-      closeOnOutsidePress
-      onOpenChange={(open, details) => {
-        if (!open)
-          ctx.close(
-            undefined,
-            details.reason === "escape-key"
-              ? "escape"
-              : details.reason === "outside-press"
-                ? "backdrop"
-                : undefined,
-          );
-      }}
-    >
-      <DialogContent inline keepMounted className="cue-sheet">
-        <DialogTitle>Delete {props.organizationName}?</DialogTitle>
-        <div className="cue-actions">
-          <button type="button" onClick={() => ctx.close(false)}>
-            Cancel
-          </button>
-          <button type="button" onClick={() => ctx.close(true)}>
-            Delete
-          </button>
-        </div>
-      </DialogContent>
-    </Dialog>
+  ({ id }, ctx) => (
+    <CueDialog ctx={ctx}>
+      <DialogTitle>Delete this project?</DialogTitle>
+      <p>This removes {id}.</p>
+      <div className="cue-actions">
+        <button type="button" onClick={() => ctx.close(false)}>
+          Cancel
+        </button>
+        <button type="button" onClick={() => ctx.close(true)}>
+          Delete
+        </button>
+      </div>
+    </CueDialog>
   ),
   { escape: "manual" },
 );
 ```
 
-`open` returns a promise of the result. `close` on that promise settles it too.
-The example uses `@ui-sdk/react` for the dialog's focus handling and page isolation. See [UI SDK](/docs/ui-sdk) for the full integration.
+`escape: "manual"` leaves Escape to the dialog library, including Escape inside a portalled menu. `CueDialog` reports that dismissal to Cue.
+
+## Open it
 
 ```tsx
-const deleted = await confirmDelete.open({ organizationName: "VLK Studio" });
+const confirmed = await confirmDelete.open({ id });
+
+if (confirmed) {
+  await deleteProject(id);
+}
 ```
+
+`open` returns a promise of the result. Dismissal resolves `undefined`. A button, a command, and an agent can call this same definition. See [One definition](/docs/project).
 
 <Demo>
   <DemoPreview>
@@ -105,26 +119,3 @@ const deleted = await confirmDelete.open({ organizationName: "VLK Studio" });
 ```
 
 </Demo>
-
-Dismissal, Escape, and `close()` with no value resolve `undefined`.
-
-## Next.js
-
-Put `createCue()` and the overlay definitions in a client module. A server layout can render the provider.
-
-```tsx
-// app/layout.tsx
-import { cue } from "@/components/cue";
-
-export default function RootLayout({ children }: { children: React.ReactNode }) {
-  return (
-    <html>
-      <body>
-        <cue.Provider>{children}</cue.Provider>
-      </body>
-    </html>
-  );
-}
-```
-
-`createCue()`, `cue.modal()`, `cue.dialog()`, and `cue.popover()` do not use hooks, so a client module can call them at module scope.

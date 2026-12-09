@@ -1,42 +1,65 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
+import { createServerFn } from "@tanstack/react-start";
 import { HomeLayout } from "fumadocs-ui/layouts/home";
-import { LogoMark } from "@/components/logo";
 import { baseOptions } from "@/lib/layout.shared";
-import { appName, githubUrl, homeImageRoute, siteDescription } from "@/lib/shared";
-import { LandingStage } from "@/components/demos";
+import { appName, homeImageRoute, siteDescription, siteHeadline } from "@/lib/shared";
+import { HomeHero } from "@/components/home-hero";
 import { pageHead } from "@/lib/seo";
+import "@/styles/home.css";
+
+const landingSnippet = `const edited = await editProject.open({
+  name: "Northwind",
+});
+
+if (edited) {
+  updateProject(edited);
+}`;
+
+const loadLandingSnippet = createServerFn({ method: "GET" }).handler(async () => {
+  const { codeToHtml } = await import("shiki");
+  const highlight = (code: string) =>
+    codeToHtml(code, {
+      lang: "tsx",
+      themes: {
+        light: "github-light",
+        dark: "github-dark",
+      },
+      defaultColor: false,
+    });
+  const [application, agent] = await Promise.all([
+    highlight(landingSnippet),
+    highlight(`// List the dialogs exposed by this page
+window.cueDemo.catalog();
+
+// Open the editor without waiting for it to close
+void window.cueDemo.invoke(
+  "edit-project",
+  { name: "Northwind" },
+);`),
+  ]);
+  return { application, agent };
+});
 
 export const Route = createFileRoute("/")({
   head: () =>
     pageHead({
-      title: `${appName} · modals, dialogs, and popovers`,
+      title: `${appName} · ${siteHeadline}`,
       description: siteDescription,
       path: "/",
       image: homeImageRoute,
       type: "website",
     }),
+  loader: () => loadLandingSnippet(),
   component: Home,
 });
 
 function Home() {
+  const snippet = Route.useLoaderData();
+
   return (
-    <HomeLayout {...baseOptions()} className="relative">
-      <div className="om-landing">
-        <LogoMark className="om-logo om-logo-hero" />
-        <h1 className="om-landing-title">{appName}</h1>
-        <p className="om-landing-tagline">{siteDescription}</p>
-        <LandingStage />
-        <div className="om-landing-actions">
-          <a href={githubUrl} className="om-button" target="_blank" rel="noreferrer noopener">
-            GitHub →
-          </a>
-          <Link to="/docs/$" params={{ _splat: "ui-sdk" }} className="om-button">
-            Integration
-          </Link>
-        </div>
-        <Link to="/docs/$" params={{ _splat: "" }} className="om-landing-docs">
-          Documentation
-        </Link>
+    <HomeLayout {...baseOptions()} className="cue-landing">
+      <div className="om-home">
+        <HomeHero snippet={snippet} />
       </div>
     </HomeLayout>
   );
