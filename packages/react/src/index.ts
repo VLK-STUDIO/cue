@@ -9,4 +9,13 @@ export type {
   ProviderProps,
   ScaleOptions,
 } from "./create-cue.js";
-export type { CatalogEntry, OverlayHandle, OverlayKind, Pending } from "@vlkoss/cue-core";
+export type {
+  CatalogEntry,
+  CloseOutcome,
+  CloseReason,
+  DismissReason,
+  InputSchema,
+  OverlayHandle,
+  OverlayKind,
+  Pending,
+} from "@vlkoss/cue-core";

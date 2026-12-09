@@ -12,8 +12,42 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
-import { createEnvironment, type InstanceState, type OverlayKind } from "@vlkoss/cue-core";
+import {
+  createEnvironment,
+  type CloseReason,
+  type DismissReason,
+  type InputSchema,
+  type InstanceState,
+  type OverlayKind,
+} from "@vlkoss/cue-core";
 import type { OpenArgs, OverlayHandle, Pending } from "@vlkoss/cue-core";
+
+type ActiveProvider = {
+  document: Document;
+  rank: number;
+  top: () => InstanceState | undefined;
+  root: HTMLElement;
+  environment: ReturnType<typeof createEnvironment>;
+};
+const activeProviders = new Set<ActiveProvider>();
+let nextRank = 0;
+type KeyOwner = { provider: ActiveProvider; id: string; attempted: boolean };
+const keyOwners = new WeakMap<KeyboardEvent, KeyOwner>();
+let currentKey: KeyOwner | undefined;
+const pointerOwners = new WeakMap<PointerEvent, ActiveProvider>();
+
+function frontProvider(doc: Document) {
+  return [...activeProviders]
+    .filter((provider) => provider.document === doc && provider.top())
+    .sort((a, b) => b.rank - a.rank)[0];
+}
+
+function updateLayers(doc: Document) {
+  [...activeProviders]
+    .filter((provider) => provider.document === doc)
+    .sort((a, b) => a.rank - b.rank)
+    .forEach((provider, index) => provider.root.style.setProperty("--cue-order", String(index)));
+}
 
 export type CueBackdropCloseOptions = {
   /** `last` closes the front modal. `all` closes every open instance. Default `last`. */
@@ -39,7 +73,7 @@ export type ScaleOptions = {
 };
 
 export type CueOptions = {
-  /** Milliseconds an instance stays mounted after it starts closing. Default `200`. */
+  /** Milliseconds an instance stays mounted after it starts closing. Default `260`. */
   exitMs?: number;
   /** Shrink, shift, and fade modals behind the front one. `false` leaves every modal full size and fully opaque. */
   scale?: false | ScaleOptions;
@@ -51,7 +85,7 @@ export type OverlayContext<R = undefined> = {
   /** Whether this instance is open. It stays mounted while it exits. */
   open: boolean;
   /** Close this instance and resolve its `open` promise. */
-  close: (result?: R) => void;
+  close: (result?: R, reason?: DismissReason) => void;
   /** Close every open instance. This instance resolves with `result`. The others resolve `undefined`. */
   closeStack: (result?: R) => void;
   /** Report a dialog's open state. `false` closes this instance. */
@@ -60,6 +94,8 @@ export type OverlayContext<R = undefined> = {
   depth?: number;
   /** Whether this instance is the front of the stack. */
   top: boolean;
+  /** Anchor passed to open, for a self-positioned popover. */
+  anchor: unknown;
 };
 
 export type OverlayRenderer<P extends object = {}, R = undefined> = (
@@ -73,27 +109,52 @@ export type ProviderProps = {
   container?: Element | DocumentFragment;
 };
 
-type DefineOptions = {
+type DefineOptions<P extends object> = {
   /** Modal instances contribute the shared backdrop unless this is `false` or another component. */
   backdrop?: CueBackdrop | false;
+  description?: string;
+  inputSchema?: InputSchema<P>;
+  onDismiss?: (reason: DismissReason, payload: P) => boolean | void;
+  /** Let the rendered popover position itself. */
+  position?: "manual";
+  /** Let the rendered overlay handle Escape. */
+  escape?: "manual";
 };
 
 export function createCue(options: CueOptions = {}) {
   const environment = createEnvironment({ exitMs: options.exitMs });
   const renderers = new Map<string, OverlayRenderer<never, unknown>>();
   const backdrops = new Map<string, CueBackdrop>();
+  const manualPositions = new Set<string>();
+  const manualEscape = new Set<string>();
+  const ranks = new Map<string, number>();
+  environment.subscribe(() => {
+    const current = environment.getState().instances.filter((instance) => instance.open);
+    for (const instance of current) if (!ranks.has(instance.id)) ranks.set(instance.id, ++nextRank);
+    for (const id of ranks.keys())
+      if (!current.some((instance) => instance.id === id)) ranks.delete(id);
+  });
   const scale = options.scale === false ? false : (options.scale ?? {});
 
   function define<P extends object, R, K extends OverlayKind>(
     kind: K,
     name: string,
     render: OverlayRenderer<P, R>,
-    definition?: DefineOptions,
+    definition?: DefineOptions<P>,
   ): OverlayHandle<P, R> & { kind: K } {
     const backdrop = definition?.backdrop;
     const contributes = backdrop === false ? false : backdrop != null || kind === "modal";
-    const handle = environment.define<P, R>({ name, kind, backdrop: contributes });
+    const handle = environment.define<P, R>({
+      name,
+      kind,
+      backdrop: contributes,
+      description: definition?.description,
+      inputSchema: definition?.inputSchema,
+      onDismiss: definition?.onDismiss,
+    });
     renderers.set(name, render as OverlayRenderer<never, unknown>);
+    if (definition?.position === "manual") manualPositions.add(name);
+    if (definition?.escape === "manual") manualEscape.add(name);
 
     if (backdrop != null && backdrop !== false) {
       backdrops.set(name, backdrop);
@@ -107,7 +168,7 @@ export function createCue(options: CueOptions = {}) {
       const active = typeof document === "undefined" ? null : document.activeElement;
       const anchor = extras?.anchor ?? (kind === "popover" ? active : undefined);
 
-      return handle.open(props as P, anchor == null ? undefined : { anchor });
+      return handle.open(props as P, { ...extras, ...(anchor == null ? {} : { anchor }) });
     }
 
     return {
@@ -122,6 +183,7 @@ export function createCue(options: CueOptions = {}) {
 
   function Provider({ children, container }: ProviderProps) {
     const [id] = useState(() => Symbol("cue"));
+    const rootRef = useRef<HTMLDivElement>(null);
     const outletOwner = useSyncExternalStore(
       environment.subscribe,
       environment.getOwner,
@@ -153,13 +215,71 @@ export function createCue(options: CueOptions = {}) {
         return;
       }
 
+      const root = rootRef.current;
+      if (!root) return;
+      const doc = root.ownerDocument;
+      const top = () =>
+        [...environment.getState().instances].reverse().find((instance) => instance.open);
+      const provider: ActiveProvider = { document: doc, rank: 0, top, root, environment };
+      activeProviders.add(provider);
+      function updateRank() {
+        provider.rank = Math.max(0, ...ranks.values());
+        updateLayers(doc);
+      }
+      updateRank();
+      const unsubscribe = environment.subscribe(updateRank);
+      function captureKeyDown(event: KeyboardEvent) {
+        if (event.key !== "Escape" || keyOwners.has(event)) return;
+        const owner = frontProvider(provider.document);
+        const instance = owner?.top();
+        if (owner && instance) {
+          const captured = { provider: owner, id: instance.id, attempted: false };
+          keyOwners.set(event, captured);
+          currentKey = captured;
+          queueMicrotask(() => {
+            if (currentKey === captured) currentKey = undefined;
+          });
+        }
+      }
       function onKeyDown(event: KeyboardEvent) {
-        if (event.key === "Escape" && environment.escape()) {
+        const captured = keyOwners.get(event);
+        if (captured?.provider === provider && manualEscape.has(top()?.name ?? "")) return;
+        if (captured?.provider === provider && captured.attempted) {
+          event.preventDefault();
+          return;
+        }
+        if (
+          !event.defaultPrevented &&
+          captured?.provider === provider &&
+          top()?.id === captured.id &&
+          environment.escape()
+        ) {
           event.preventDefault();
         }
       }
+      let suppressClick = false;
+      let clearClickTimer: ReturnType<typeof setTimeout> | undefined;
+      function clearClick() {
+        suppressClick = false;
+      }
+      function onPointerUp() {
+        if (suppressClick) clearClickTimer = setTimeout(clearClick, 0);
+      }
+      function onClick(event: MouseEvent) {
+        if (!suppressClick) return;
+        suppressClick = false;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      }
 
       function onPointerDown(event: PointerEvent) {
+        let owner = pointerOwners.get(event);
+        if (!owner) {
+          owner = frontProvider(provider.document);
+          if (owner) pointerOwners.set(event, owner);
+        }
+        if (owner !== provider) return;
+        suppressClick = false;
         const target = event.target;
 
         if (!(target instanceof Node)) {
@@ -170,34 +290,44 @@ export function createCue(options: CueOptions = {}) {
           .reverse()
           .find((instance) => instance.open);
 
-        if (top?.kind !== "popover") {
+        if (top?.kind !== "popover" || manualPositions.has(top.name)) {
           return;
         }
 
-        const frame = document.querySelector(`[data-cue-id="${CSS.escape(top.id)}"]`);
-        const onBackdrop =
-          target instanceof Element && target.closest("[data-cue-backdrop]") != null;
+        const frame = rootRef.current?.querySelector(`[data-cue-id="${CSS.escape(top.id)}"]`);
+        const backdrop = target instanceof Element ? target.closest("[data-cue-backdrop]") : null;
+        const onBackdrop = backdrop != null && rootRef.current?.contains(backdrop);
 
         if (!onBackdrop && frame instanceof HTMLElement && frame.contains(target)) {
           return;
         }
 
-        if (!environment.outside(top.id)) {
-          return;
-        }
-
+        environment.outside(top.id);
+        suppressClick = true;
         event.preventDefault();
         event.stopPropagation();
       }
 
-      document.addEventListener("keydown", onKeyDown);
-      document.addEventListener("pointerdown", onPointerDown, true);
+      doc.addEventListener("keydown", captureKeyDown, true);
+      doc.addEventListener("keydown", onKeyDown);
+      doc.addEventListener("pointerdown", onPointerDown, true);
+      doc.addEventListener("pointerup", onPointerUp, true);
+      doc.addEventListener("pointercancel", clearClick, true);
+      doc.addEventListener("click", onClick, true);
 
       return () => {
-        document.removeEventListener("keydown", onKeyDown);
-        document.removeEventListener("pointerdown", onPointerDown, true);
+        unsubscribe();
+        activeProviders.delete(provider);
+        updateLayers(doc);
+        doc.removeEventListener("keydown", captureKeyDown, true);
+        doc.removeEventListener("keydown", onKeyDown);
+        doc.removeEventListener("pointerdown", onPointerDown, true);
+        doc.removeEventListener("pointerup", onPointerUp, true);
+        doc.removeEventListener("pointercancel", clearClick, true);
+        doc.removeEventListener("click", onClick, true);
+        clearTimeout(clearClickTimer);
       };
-    }, [active, state]);
+    }, [active]);
 
     const target = container ?? (typeof document === "undefined" ? null : document.body);
 
@@ -206,7 +336,11 @@ export function createCue(options: CueOptions = {}) {
         {children}
         {active && target
           ? createPortal(
-              <div data-cue-root="">
+              <div
+                data-cue-root=""
+                ref={rootRef}
+                style={{ "--cue-exit-duration": `${options.exitMs ?? 260}ms` } as CSSProperties}
+              >
                 <BackdropView
                   stateBackdrop={state.backdrop}
                   source={state.instances.find(
@@ -223,12 +357,27 @@ export function createCue(options: CueOptions = {}) {
                     environment.backdropPress();
                   }}
                 />
-                {state.instances.map((instance) => (
+                {state.instances.map((instance, index) => (
                   <Frame
                     key={instance.id}
                     instance={instance}
                     scale={scale}
-                    onClose={(result) => environment.close(instance.id, result)}
+                    manualPosition={manualPositions.has(instance.name)}
+                    inactive={
+                      !instance.open ||
+                      state.instances
+                        .slice(index + 1)
+                        .some((item) => item.open && item.kind === "modal")
+                    }
+                    onClose={(result, reason) => {
+                      if (
+                        reason === "escape" &&
+                        currentKey?.provider.environment === environment &&
+                        currentKey.id === instance.id
+                      )
+                        currentKey.attempted = true;
+                      environment.close(instance.id, result, reason);
+                    }}
                     onCloseStack={(result) => environment.closeStack(instance.id, result)}
                     render={renderers.get(instance.name)}
                   />
@@ -245,25 +394,34 @@ export function createCue(options: CueOptions = {}) {
     modal<P extends object = {}, R = undefined>(
       name: string,
       render: OverlayRenderer<P, R>,
-      definition?: DefineOptions,
+      definition?: DefineOptions<P>,
     ) {
       return define("modal", name, render, definition);
     },
     dialog<P extends object = {}, R = undefined>(
       name: string,
       render: OverlayRenderer<P, R>,
-      definition?: DefineOptions,
+      definition?: DefineOptions<P>,
     ) {
       return define("dialog", name, render, definition);
     },
     popover<P extends object = {}, R = undefined>(
       name: string,
       render: OverlayRenderer<P, R>,
-      definition?: DefineOptions,
+      definition?: DefineOptions<P>,
     ) {
       return define("popover", name, render, definition);
     },
     catalog: () => environment.catalog(),
+    invoke(name: string, payload: unknown, extras?: OpenArgs<object>[1]) {
+      const kind = environment.catalog().find((entry) => entry.name === name)?.kind;
+      const active = typeof document === "undefined" ? null : document.activeElement;
+      const anchor = extras?.anchor ?? (kind === "popover" ? active : undefined);
+      return environment.invoke(name, payload, {
+        ...extras,
+        ...(anchor == null ? {} : { anchor }),
+      });
+    },
     Provider,
   };
 }
@@ -309,18 +467,25 @@ function DefaultBackdrop({ open, close }: CueBackdropProps) {
 function Frame({
   instance,
   scale,
+  manualPosition,
+  inactive,
   render,
   onClose,
   onCloseStack,
 }: {
   instance: InstanceState;
   scale: false | ScaleOptions;
+  manualPosition: boolean;
+  inactive: boolean;
   render?: OverlayRenderer<never, unknown>;
-  onClose: (result?: unknown) => void;
+  onClose: (result?: unknown, reason?: CloseReason) => void;
   onCloseStack: (result?: unknown) => void;
 }) {
   const nodeRef = useRef<HTMLDivElement>(null);
-  const anchorStyle = useAnchorPosition(instance.anchor, instance.kind);
+  const anchorStyle = useAnchorPosition(instance.anchor, manualPosition ? "dialog" : instance.kind);
+  useLayoutEffect(() => {
+    nodeRef.current?.toggleAttribute("inert", inactive);
+  }, [inactive]);
 
   useLayoutEffect(() => {
     const node = nodeRef.current;
@@ -357,6 +522,7 @@ function Frame({
       data-cue-frame=""
       data-cue-id={instance.id}
       data-kind={instance.kind}
+      data-position={manualPosition ? "manual" : undefined}
       data-top={instance.top ? "" : undefined}
       data-depth={instance.depth}
       style={{ ...scaleVars(instance.depth, scale), ...anchorStyle }}
@@ -372,6 +538,7 @@ function Frame({
         },
         depth: instance.depth,
         top: instance.top,
+        anchor: instance.anchor,
       })}
     </div>
   );
@@ -416,8 +583,8 @@ function scaleVars(depth: number | undefined, scale: false | ScaleOptions): CSSP
   const fade = scale.fade ?? 0.2;
 
   return {
-    "--cue-opacity": String(Number(Math.max(0, 1 - depth * fade).toFixed(4))),
-    "--cue-scale": String(1 - depth * step),
+    "--cue-opacity": String(Number(Math.max(0, Math.min(1, 1 - depth * fade)).toFixed(4))),
+    "--cue-scale": String(Math.max(0.05, 1 - depth * step)),
     "--cue-shift": `${-depth * shift}px`,
   } as CSSProperties;
 }

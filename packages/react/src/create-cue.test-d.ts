@@ -1,6 +1,71 @@
 import { createElement, type ComponentType } from "react";
 import { expectTypeOf, test } from "vitest";
 import { createCue, type CueBackdropProps } from "./index.js";
+import { createEnvironment } from "@vlkoss/cue-core";
+import { z } from "zod";
+
+test("infers an overlay payload from its schema", () => {
+  const cue = createCue();
+  const schema = z.object({ projectId: z.string(), count: z.number().optional() });
+  const editor = cue.modal(
+    "editor",
+    (props) => {
+      expectTypeOf(props.projectId).toBeString();
+      expectTypeOf(props.count).toEqualTypeOf<number | undefined>();
+      return null;
+    },
+    { inputSchema: schema },
+  );
+  editor.open({ projectId: "p1" });
+  // @ts-expect-error projectId is required
+  editor.open();
+  // @ts-expect-error projectId must be a string
+  editor.open({ projectId: 1 });
+});
+
+test("uses the schema output with a separately typed result", () => {
+  const cue = createCue();
+  const schema = z.object({ projectId: z.string() });
+  const editor = cue.modal(
+    "edit-with-result",
+    (props, ctx: import("./index.js").OverlayContext<boolean>) => {
+      expectTypeOf(props.projectId).toBeString();
+      ctx.close(true);
+      return null;
+    },
+    { inputSchema: schema },
+  );
+  expectTypeOf(editor.open({ projectId: "p1" })).toMatchTypeOf<Promise<boolean | undefined>>();
+});
+
+test("uses the schema output for typed opens when the schema transforms input", () => {
+  const cue = createCue();
+  const schema = z.object({ count: z.string().transform(Number) });
+  const editor = cue.dialog(
+    "transformed",
+    (props) => {
+      expectTypeOf(props.count).toBeNumber();
+      return null;
+    },
+    { inputSchema: schema },
+  );
+  editor.open({ count: 3 });
+  // @ts-expect-error typed opens pass the output directly to the renderer
+  editor.open({ count: "3" });
+});
+
+test("core definitions infer payloads from a schema", () => {
+  const environment = createEnvironment();
+  const overlay = environment.define({
+    name: "editor",
+    kind: "dialog",
+    backdrop: false,
+    inputSchema: z.object({ projectId: z.string() }),
+  });
+  overlay.open({ projectId: "p1" });
+  // @ts-expect-error projectId is required
+  overlay.open();
+});
 
 test("modal open requires props when the payload has a required key", () => {
   const cue = createCue();

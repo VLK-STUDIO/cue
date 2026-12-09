@@ -3,12 +3,14 @@
     "---Basics---",
     "index",
     "why",
+    "comparison",
     "---Overlays---",
     "kinds",
     "stacking",
     "ui-sdk",
     "agents",
     "---API---",
-    "api"
+    "api",
+    "migration"
   ]
 }

@@ -3,7 +3,16 @@
 import { useState } from "react";
 import { createCue } from "@vlkoss/cue";
 import { Sheet } from "./overlays";
-import { confirmDelete, menu, note, settings, shareProject, stackLayer } from "./overlays";
+import {
+  confirmDelete,
+  menu,
+  note,
+  positionedHelp,
+  protectedEditor,
+  settings,
+  shareProject,
+  stackLayer,
+} from "./overlays";
 
 export function LandingStage() {
   const [result, setResult] = useState("Stack adds a level. Confirm writes the answer here.");
@@ -75,12 +84,22 @@ export function KindsDemo() {
       <button type="button" className="om-button" onClick={() => note.open()}>
         Dialog
       </button>
+      <button type="button" className="om-button" onClick={() => protectedEditor.open()}>
+        Protected editor
+      </button>
       <button
         type="button"
         className="om-button"
         onClick={(event) => menu.open(undefined, { anchor: event.currentTarget })}
       >
         Popover
+      </button>
+      <button
+        type="button"
+        className="om-button"
+        onClick={(event) => positionedHelp.open(undefined, { anchor: event.currentTarget })}
+      >
+        Positioned help
       </button>
     </div>
   );
@@ -103,21 +122,39 @@ const solidCue = createCue({ scale: { fade: 0 } });
 const flatCue = createCue({ scale: false });
 
 function scaledPair(environment: ReturnType<typeof createCue>, name: string) {
-  const back = environment.modal(`${name}-back`, (_props, ctx) => (
-    <Sheet title="Behind" onClose={() => ctx.close()}>
-      <p>This card is under the next one.</p>
-      <div className="cue-actions">
-        <button type="button" onClick={() => front.open()}>
-          Open front
-        </button>
-      </div>
-    </Sheet>
-  ));
-  const front = environment.modal(`${name}-front`, (_props, ctx) => (
-    <Sheet title="Front" onClose={() => ctx.close()}>
-      <p>Look at the card behind this one.</p>
-    </Sheet>
-  ));
+  const back = environment.modal(
+    `${name}-back`,
+    (_props, ctx) => (
+      <Sheet
+        title="Behind"
+        open={ctx.open}
+        active={ctx.depth === 0}
+        onClose={(reason) => ctx.close(undefined, reason)}
+      >
+        <p>This card is under the next one.</p>
+        <div className="cue-actions">
+          <button type="button" onClick={() => front.open()}>
+            Open front
+          </button>
+        </div>
+      </Sheet>
+    ),
+    { escape: "manual" },
+  );
+  const front = environment.modal(
+    `${name}-front`,
+    (_props, ctx) => (
+      <Sheet
+        title="Front"
+        open={ctx.open}
+        active={ctx.depth === 0}
+        onClose={(reason) => ctx.close(undefined, reason)}
+      >
+        <p>Look at the card behind this one.</p>
+      </Sheet>
+    ),
+    { escape: "manual" },
+  );
 
   return back;
 }

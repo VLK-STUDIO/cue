@@ -35,18 +35,39 @@ Mount its provider once:
 ```
 
 Define an overlay from that instance. The render function receives the payload, then the instance context.
+This example uses `@ui-sdk/react`, which you install separately.
 
 ```tsx
+import { Dialog, DialogContent, DialogTitle } from "@ui-sdk/react/dialog";
+
 const confirmDelete = cue.modal<{ organizationName: string }, boolean>(
   "confirm-delete",
   (props, ctx) => (
-    <>
-      <h2>Delete {props.organizationName}?</h2>
-      <button type="button" onClick={() => ctx.close(true)}>
-        Delete
-      </button>
-    </>
+    <Dialog
+      open={ctx.open}
+      modal={ctx.depth === 0}
+      closeOnOutsidePress
+      onOpenChange={(open, details) => {
+        if (!open)
+          ctx.close(
+            undefined,
+            details.reason === "escape-key"
+              ? "escape"
+              : details.reason === "outside-press"
+                ? "backdrop"
+                : undefined,
+          );
+      }}
+    >
+      <DialogContent inline keepMounted>
+        <DialogTitle>Delete {props.organizationName}?</DialogTitle>
+        <button type="button" onClick={() => ctx.close(true)}>
+          Delete
+        </button>
+      </DialogContent>
+    </Dialog>
   ),
+  { escape: "manual" },
 );
 ```
 
@@ -76,7 +97,7 @@ const cue = createCue({
 
 ## Catalog
 
-`cue.catalog()` lists every named overlay and its open instances. Agents call `open` and `closeAll` on those names.
+`cue.catalog()` lists definitions and their active instances. Definitions with a Standard Schema-compatible input schema can be validated and opened with `cue.invoke(name, payload)`. Check caller authorization in your application before exposing it to an agent.
 
 ## Lifecycle
 

@@ -69,3 +69,7 @@ export const picker = cue.modal("picker", render, { backdrop: false });
 ```
 
 The default dim is the one from `@vlkoss/cue/styles.css`. Pass `backdrop` only when the app already has its own.
+
+## Styling
+
+Override the stylesheet after importing it. `--cue-base-z` sets the base stacking order on `[data-cue-root]`; Cue adds its own order when multiple environments are open. Keep custom portal containers out of clipping and unexpected stacking contexts. Change modal placement with `[data-cue-frame][data-kind="modal"]`. The stylesheet uses `exitMs` for its transitions, so keep custom exit transitions within that duration. The supplied motion turns off when the user requests reduced motion.

@@ -48,24 +48,44 @@ The first argument is the overlay's name. The render function receives the paylo
 
 ```tsx
 import { cue } from "./components/cue";
+import { Dialog, DialogContent, DialogTitle } from "@ui-sdk/react/dialog";
 
 export const confirmDelete = cue.modal<{ organizationName: string }, boolean>(
   "confirm-delete",
   (props, ctx) => (
-    <>
-      <h2>Delete {props.organizationName}?</h2>
-      <button type="button" onClick={() => ctx.close(false)}>
-        Cancel
-      </button>
-      <button type="button" onClick={() => ctx.close(true)}>
-        Delete
-      </button>
-    </>
+    <Dialog
+      open={ctx.open}
+      modal={ctx.depth === 0}
+      closeOnOutsidePress
+      onOpenChange={(open, details) => {
+        if (!open)
+          ctx.close(
+            undefined,
+            details.reason === "escape-key"
+              ? "escape"
+              : details.reason === "outside-press"
+                ? "backdrop"
+                : undefined,
+          );
+      }}
+    >
+      <DialogContent inline keepMounted>
+        <DialogTitle>Delete {props.organizationName}?</DialogTitle>
+        <button type="button" onClick={() => ctx.close(false)}>
+          Cancel
+        </button>
+        <button type="button" onClick={() => ctx.close(true)}>
+          Delete
+        </button>
+      </DialogContent>
+    </Dialog>
   ),
+  { escape: "manual" },
 );
 ```
 
 `open` returns a promise of the result. `close` on that promise settles it too.
+The example uses `@ui-sdk/react` for the dialog's focus handling and page isolation. See [UI SDK](/docs/ui-sdk) for the full integration.
 
 ```tsx
 const deleted = await confirmDelete.open({ organizationName: "Helios" });

@@ -11,34 +11,69 @@ description: Modals join the stack, dialogs float, popovers anchor to an element
   </DemoPreview>
 
 ```tsx
-export const settings = cue.modal("settings", (_props, ctx) => (
-  <>
-    <h2>Settings</h2>
-    <button type="button" onClick={() => ctx.close()}>
-      Close
-    </button>
-  </>
-));
+import { Dialog, DialogContent, DialogTitle } from "@ui-sdk/react/dialog";
 
-export const note = cue.dialog("note", (_props, ctx) => (
-  <>
-    <h2>Note</h2>
-    <p>The page behind this dialog still takes input.</p>
-    <button type="button" onClick={() => ctx.close()}>
-      Close
-    </button>
-  </>
-));
+export const settings = cue.modal(
+  "settings",
+  (_props, ctx) => (
+    <Dialog
+      open={ctx.open}
+      modal={ctx.depth === 0}
+      closeOnOutsidePress
+      onOpenChange={(open, details) => {
+        if (!open)
+          ctx.close(
+            undefined,
+            details.reason === "escape-key"
+              ? "escape"
+              : details.reason === "outside-press"
+                ? "backdrop"
+                : undefined,
+          );
+      }}
+    >
+      <DialogContent inline keepMounted>
+        <DialogTitle>Settings</DialogTitle>
+        <button type="button" onClick={() => ctx.close()}>
+          Close
+        </button>
+      </DialogContent>
+    </Dialog>
+  ),
+  { escape: "manual" },
+);
+
+export const note = cue.dialog(
+  "note",
+  (_props, ctx) => (
+    <Dialog
+      open={ctx.open}
+      modal={false}
+      onOpenChange={(open, details) => {
+        if (!open) ctx.close(undefined, details.reason === "escape-key" ? "escape" : undefined);
+      }}
+    >
+      <DialogContent inline keepMounted>
+        <DialogTitle>Note</DialogTitle>
+        <p>The page behind this dialog still takes input.</p>
+        <button type="button" onClick={() => ctx.close()}>
+          Close
+        </button>
+      </DialogContent>
+    </Dialog>
+  ),
+  { escape: "manual" },
+);
 
 export const menu = cue.popover<{}, "rename" | "archive">("menu", (_props, ctx) => (
-  <>
+  <div role="group" aria-label="Project actions">
     <button type="button" onClick={() => ctx.close("rename")}>
       Rename
     </button>
     <button type="button" onClick={() => ctx.close("archive")}>
       Archive
     </button>
-  </>
+  </div>
 ));
 
 <button type="button" onClick={(event) => menu.open(undefined, { anchor: event.currentTarget })}>
@@ -53,6 +88,38 @@ A modal contributes the shared backdrop and joins the scale stack. Escape closes
 A dialog uses the same frame and does not dim the page. The page still takes input.
 
 A popover reads `anchor` from `open`. Cue places the frame under that element and follows it when the page scrolls. An outside press closes that popover and does not fall through onto a modal underneath it.
+
+For collision handling and flipping, let UI SDK position the popover. `position: "manual"` also gives the popover library responsibility for outside presses.
+
+```tsx
+import { Popover, PopoverContent, PopoverTitle } from "@ui-sdk/react/popover";
+
+const help = cue.popover(
+  "help",
+  (_, ctx) => (
+    <Popover
+      open={ctx.open}
+      onOpenChange={(open, details) => {
+        if (!open)
+          ctx.close(
+            undefined,
+            details.reason === "escape-key"
+              ? "escape"
+              : details.reason === "outside-press"
+                ? "outside"
+                : undefined,
+          );
+      }}
+    >
+      <PopoverContent anchor={ctx.anchor instanceof Element ? ctx.anchor : null}>
+        <PopoverTitle>Help</PopoverTitle>
+        <button onClick={() => ctx.close()}>Done</button>
+      </PopoverContent>
+    </Popover>
+  ),
+  { position: "manual", escape: "manual" },
+);
+```
 
 Pass `{ backdrop: false }` on a modal when a lower modal should keep the dim. Pass a component when this modal should replace the environment's dim.
 

@@ -14,3 +14,7 @@ pnpm dev
 # or
 yarn dev
 ```
+
+# Browser tests
+
+Install the browser once with `pnpm --filter docs exec playwright install chromium`, then run `pnpm --filter docs test:e2e`.

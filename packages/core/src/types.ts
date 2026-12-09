@@ -1,8 +1,27 @@
 export type OverlayKind = "modal" | "dialog" | "popover";
 
+/** Standard Schema-compatible runtime validation. */
+export type InputSchema<Output = unknown> = {
+  readonly "~standard": {
+    readonly version: 1;
+    readonly vendor: string;
+    readonly validate: (
+      value: unknown,
+    ) =>
+      | { readonly value: Output; readonly issues?: undefined }
+      | { readonly issues: ReadonlyArray<{ readonly message: string }> }
+      | Promise<
+          | { readonly value: Output; readonly issues?: undefined }
+          | { readonly issues: ReadonlyArray<{ readonly message: string }> }
+        >;
+  };
+};
+
 export type OpenExtras = {
   /** Element a popover anchors to. */
   anchor?: unknown;
+  /** Close this opening when the signal aborts. */
+  signal?: AbortSignal;
 };
 
 type RequiredProps<P> = {} extends P
@@ -11,8 +30,20 @@ type RequiredProps<P> = {} extends P
 
 export type OpenArgs<P> = RequiredProps<P>;
 
+export type CloseReason =
+  | "close"
+  | "escape"
+  | "backdrop"
+  | "outside"
+  | "abort"
+  | "closeAll"
+  | "closeStack"
+  | "reset";
+export type DismissReason = "escape" | "backdrop" | "outside";
+export type CloseOutcome<R> = { value: R | undefined; reason: CloseReason };
 export type Pending<R> = Promise<R | undefined> & {
   close: (result?: R) => void;
+  outcome: Promise<CloseOutcome<R>>;
 };
 
 export type OverlayHandle<P extends object = {}, R = undefined> = {
@@ -56,15 +87,20 @@ export type CatalogEntry = {
   kind: OverlayKind;
   actions: ["open", "closeAll"];
   instances: { id: string; open: boolean }[];
+  description?: string;
+  inputSchema?: InputSchema;
 };
 
 export type EnvironmentOptions = {
-  /** Milliseconds an instance stays mounted after it starts closing. Default 200. */
+  /** Milliseconds an instance stays mounted after it starts closing. Default 260. */
   exitMs?: number;
 };
 
-export type DefineInput = {
+export type DefineInput<P extends object = object> = {
   name: string;
   kind: OverlayKind;
   backdrop: boolean;
+  description?: string;
+  inputSchema?: InputSchema<P>;
+  onDismiss?: (reason: DismissReason, payload: P) => boolean | void;
 };

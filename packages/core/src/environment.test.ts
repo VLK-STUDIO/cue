@@ -2,6 +2,43 @@ import { describe, expect, it } from "vitest";
 import { createEnvironment } from "./index.js";
 
 describe("open", () => {
+  it("aborts an instance and reports why it closed", async () => {
+    const environment = createEnvironment();
+    const note = environment.define({ name: "note", kind: "modal", backdrop: true });
+    const controller = new AbortController();
+    const pending = note.open(undefined, { signal: controller.signal });
+    controller.abort();
+    await expect(pending).resolves.toBeUndefined();
+    await expect(pending.outcome).resolves.toEqual({ value: undefined, reason: "abort" });
+    expect(environment.getState().instances[0]?.open).toBe(false);
+  });
+
+  it("does not mount an already aborted opening", async () => {
+    const environment = createEnvironment();
+    const note = environment.define({ name: "note", kind: "dialog", backdrop: false });
+    const controller = new AbortController();
+    controller.abort();
+    const pending = note.open(undefined, { signal: controller.signal });
+    await expect(pending.outcome).resolves.toEqual({ value: undefined, reason: "abort" });
+    expect(environment.getState().instances).toHaveLength(0);
+  });
+
+  it("reports the first close reason and value", async () => {
+    const environment = createEnvironment();
+    const note = environment.define<{}, boolean>({ name: "note", kind: "dialog", backdrop: false });
+    const controller = new AbortController();
+    const pending = note.open(undefined, { signal: controller.signal });
+    pending.close(true);
+    controller.abort();
+    await expect(pending.outcome).resolves.toEqual({ value: true, reason: "close" });
+  });
+
+  it("distinguishes Escape from a programmatic close", async () => {
+    const environment = createEnvironment();
+    const pending = environment.define({ name: "note", kind: "modal", backdrop: true }).open();
+    environment.escape();
+    await expect(pending.outcome).resolves.toEqual({ value: undefined, reason: "escape" });
+  });
   it("resolves with the value passed to close", async () => {
     const environment = createEnvironment();
     const confirm = environment.define<{ organizationName: string }, boolean>({
@@ -88,6 +125,16 @@ describe("stack", () => {
 });
 
 describe("backdrop and dismiss", () => {
+  it("lets a definition refuse user dismissal without closing the overlay underneath", () => {
+    const environment = createEnvironment();
+    environment.define({ name: "back", kind: "modal", backdrop: true }).open();
+    environment
+      .define({ name: "editor", kind: "modal", backdrop: true, onDismiss: () => false })
+      .open();
+    environment.escape();
+    environment.backdropPress();
+    expect(environment.getState().instances.map((instance) => instance.open)).toEqual([true, true]);
+  });
   it("opens the shared backdrop for a modal and keeps it shut for a dialog alone", () => {
     const modals = createEnvironment();
     const dialogs = createEnvironment();
@@ -208,6 +255,63 @@ describe("backdrop and dismiss", () => {
 });
 
 describe("catalog", () => {
+  it("validates discovered inputs before opening by name", async () => {
+    const environment = createEnvironment();
+    environment.define({
+      name: "editor",
+      kind: "dialog",
+      backdrop: false,
+      description: "Edit a project",
+      inputSchema: {
+        "~standard": {
+          version: 1,
+          vendor: "test",
+          validate: (value: unknown) =>
+            typeof value === "object" &&
+            value !== null &&
+            "id" in value &&
+            typeof value.id === "string"
+              ? { value }
+              : { issues: [{ message: "Expected id" }] },
+        },
+      },
+    });
+    expect(environment.catalog()[0]?.description).toBe("Edit a project");
+    await expect(environment.invoke("editor", {})).rejects.toThrow("Expected id");
+    const result = environment.invoke("editor", { id: "p1" });
+    await Promise.resolve();
+    expect(environment.getState().instances[0]?.payload).toEqual({ id: "p1" });
+    environment.close(environment.getState().instances[0]!.id, true);
+    await expect(result).resolves.toBe(true);
+  });
+
+  it("refuses name-based invocation without an input schema", async () => {
+    const environment = createEnvironment();
+    environment.define({ name: "editor", kind: "dialog", backdrop: false });
+    await expect(environment.invoke("editor", {})).rejects.toThrow("no input schema");
+    expect(environment.getState().instances).toHaveLength(0);
+  });
+
+  it("uses the output of an asynchronous schema during invocation", async () => {
+    const environment = createEnvironment();
+    environment.define({
+      name: "editor",
+      kind: "dialog",
+      backdrop: false,
+      inputSchema: {
+        "~standard": {
+          version: 1,
+          vendor: "test",
+          validate: async () => ({ value: { id: "normalized" } }),
+        },
+      },
+    });
+    const pending = environment.invoke("editor", { id: "raw" });
+    await Promise.resolve();
+    expect(environment.getState().instances[0]?.payload).toEqual({ id: "normalized" });
+    environment.close(environment.getState().instances[0]!.id);
+    await expect(pending).resolves.toBeUndefined();
+  });
   it("lists a named overlay and its open instance", () => {
     const environment = createEnvironment();
     environment.define({ name: "confirm-delete", kind: "modal", backdrop: true }).open();
@@ -222,21 +326,12 @@ describe("catalog", () => {
     ]);
   });
 
-  it("updates the handle kind when the same name is defined again", () => {
+  it("rejects duplicate names without changing the original definition", () => {
     const environment = createEnvironment();
     const first = environment.define({ name: "note", kind: "dialog", backdrop: false });
-    const second = environment.define({ name: "note", kind: "modal", backdrop: true });
-
-    expect(second).toBe(first);
-    expect(second.kind).toBe("modal");
-    expect(environment.catalog()).toEqual([
-      {
-        name: "note",
-        kind: "modal",
-        actions: ["open", "closeAll"],
-        instances: [],
-      },
-    ]);
+    expect(() => environment.define({ name: "note", kind: "modal", backdrop: true })).toThrow();
+    first.open();
+    expect(environment.getState().instances[0]?.kind).toBe("dialog");
   });
 
   it("keeps two environments isolated", () => {

@@ -1,0 +1,25 @@
+---
+title: Comparing overlay tools
+description: Where Cue fits alongside overlay managers and UI libraries.
+---
+
+Cue is useful when several parts of an app open reusable overlays and you want one stack, backdrop, and result API. The other tools solve related problems, and some are designed to work together.
+
+| Capability                         | Cue v2                                                      | overlay-kit                      | NiceModal                     | UI SDK                                                 | Base UI                                                        |
+| ---------------------------------- | ----------------------------------------------------------- | -------------------------------- | ----------------------------- | ------------------------------------------------------ | -------------------------------------------------------------- |
+| Open from code                     | Named overlay handle                                        | `overlay.open` callback          | Component or registered ID    | Controller attached to a root                          | Handle attached to a root                                      |
+| Await a result                     | `open()` returns a promise                                  | `openAsync()`                    | Promise, settled by the modal | Controller returns value and reason                    | Manage the result yourself                                     |
+| Reuse an overlay                   | Named definition and handle                                 | Reuse a component or wrapper     | Component or registered ID    | Connect a controller to a root                         | Connect a handle to a root                                     |
+| Stack presentation                 | Shared backdrop and modal scale, shift, and fade            | App or UI library styles it      | App or UI library styles it   | Nested-dialog state and CSS hooks                      | Nested-dialog state and CSS hooks; child backdrops are omitted |
+| Focus, page isolation, scroll lock | Card supplies them; Cue makes lower frames inert            | Supplied by the card             | Supplied by the card          | Built into modal dialogs                               | Built into modal dialogs                                       |
+| Popover positioning                | Basic anchor placement; delegate advanced placement         | Supplied by the card             | Supplied by the card          | Positioning with flip and shift                        | Positioner with collision handling                             |
+| Runtime discovery                  | Catalog with optional schemas; validated invocation by name | No catalog in the documented API | Register and show by ID       | Controllers; no app-wide catalog in the documented API | Handles; no app-wide catalog in the documented API             |
+| Framework scope                    | Independent core; React binding                             | React                            | React                         | React and other bindings                               | React                                                          |
+
+Cue's stack works across its own independent definitions. UI SDK and Base UI also coordinate nested dialogs; their styling hooks can produce a stacked appearance. Cue's default popover placement is intentionally limited, so use a positioning library when the popup needs collision handling.
+
+With Cue, a definition can be opened from several places or opened more than once. Each opening has its own result, while the environment coordinates the stack and backdrop. An optional schema also lets an application validate an invocation by name.
+
+For a few dialogs in an app already using UI SDK or Base UI, their controllers or handles may be enough. Cue adds a shared environment when callers need reusable definitions, awaitable results, and consistent stack presentation across overlays. Cue can use either library for the card. An integration still needs to agree on focus and dismissal; see [UI SDK](/docs/ui-sdk) for a tested example.
+
+Comparison based on the current Cue v2 branch and the documented APIs of [overlay-kit](https://github.com/toss/overlay-kit), [NiceModal](https://github.com/eBay/nice-modal-react), [UI SDK dialogs](https://ui-sdk.dev/docs/react/components/dialog) and [popovers](https://ui-sdk.dev/docs/react/components/popover), and [Base UI dialogs](https://base-ui.com/react/components/dialog) and [popovers](https://base-ui.com/react/components/popover).

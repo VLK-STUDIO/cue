@@ -9,6 +9,259 @@ afterEach(() => {
   cleanup();
 });
 
+it("does not dismiss the next modal when the card handles Escape", () => {
+  const cue = createCue();
+  const back = cue.modal("back", () => createElement("button", null, "Back"));
+  const front = cue.modal("front", (_, ctx) =>
+    createElement(
+      "button",
+      {
+        onKeyDown: (event: React.KeyboardEvent) => {
+          if (event.key === "Escape") ctx.close();
+        },
+      },
+      "Front",
+    ),
+  );
+  render(createElement(cue.Provider));
+  act(() => {
+    back.open();
+    front.open();
+  });
+  fireEvent.keyDown(screen.getByText("Front"), { key: "Escape" });
+  expect(cue.catalog()[0]?.instances[0]?.open).toBe(true);
+  expect(cue.catalog()[1]?.instances[0]?.open).toBe(false);
+});
+
+it("sends Escape only to the environment opened most recently", () => {
+  const first = createCue();
+  const second = createCue();
+  const a = first.modal("a", () => "First");
+  const b = second.modal("b", () => "Second");
+  render(createElement(first.Provider, null, createElement(second.Provider)));
+  act(() => {
+    b.open();
+    a.open();
+  });
+  fireEvent.keyDown(document, { key: "Escape" });
+  expect(first.catalog()[0]?.instances[0]?.open).toBe(false);
+  expect(second.catalog()[0]?.instances[0]?.open).toBe(true);
+});
+
+it("preserves opening order when instances open before their providers mount", () => {
+  const first = createCue();
+  const second = createCue();
+  const a = first.modal("a", () => "First");
+  const b = second.modal("b", () => "Second");
+  a.open();
+  b.open();
+  render(createElement(first.Provider, null, createElement(second.Provider)));
+  fireEvent.keyDown(document, { key: "Escape" });
+  expect(first.catalog()[0]?.instances[0]?.open).toBe(true);
+  expect(second.catalog()[0]?.instances[0]?.open).toBe(false);
+});
+
+it("scopes popover hit testing to its own environment", () => {
+  const first = createCue();
+  const second = createCue();
+  const a = first.popover("a", () => createElement("button", null, "First menu"));
+  const b = second.popover("b", () => createElement("button", null, "Second menu"));
+  render(createElement(first.Provider, null, createElement(second.Provider)));
+  act(() => {
+    a.open();
+    b.open();
+  });
+  fireEvent.pointerDown(screen.getByText("Second menu"));
+  expect(first.catalog()[0]?.instances[0]?.open).toBe(true);
+  expect(second.catalog()[0]?.instances[0]?.open).toBe(true);
+});
+
+it("dismisses only one environment on an outside press", () => {
+  const first = createCue();
+  const second = createCue();
+  const a = first.popover("a", () => "First menu");
+  const b = second.popover("b", () => "Second menu");
+  render(createElement(first.Provider, null, createElement(second.Provider)));
+  act(() => {
+    a.open();
+    b.open();
+  });
+  fireEvent.pointerDown(document.body);
+  expect(first.catalog()[0]?.instances[0]?.open).toBe(true);
+  expect(second.catalog()[0]?.instances[0]?.open).toBe(false);
+});
+
+it("restores the most recently opened environment after another environment closes", () => {
+  const first = createCue();
+  const second = createCue();
+  const a = first.modal("a", () => "First");
+  const b = second.modal("b", () => "Second");
+  render(createElement(first.Provider, null, createElement(second.Provider)));
+  act(() => {
+    a.open();
+    b.open();
+    a.open();
+  });
+  fireEvent.keyDown(document, { key: "Escape" });
+  fireEvent.keyDown(document, { key: "Escape" });
+  expect(first.catalog()[0]?.instances[0]?.open).toBe(true);
+  expect(second.catalog()[0]?.instances[0]?.open).toBe(false);
+});
+
+it("does not dismiss when a card prevents Escape", () => {
+  const cue = createCue();
+  const overlay = cue.modal("form", () =>
+    createElement(
+      "button",
+      {
+        onKeyDown: (event: React.KeyboardEvent) => event.preventDefault(),
+      },
+      "Form",
+    ),
+  );
+  render(createElement(cue.Provider));
+  act(() => {
+    overlay.open();
+  });
+  fireEvent.keyDown(screen.getByText("Form"), { key: "Escape" });
+  expect(cue.catalog()[0]?.instances[0]?.open).toBe(true);
+});
+
+it("lets the card own Escape when configured", () => {
+  const cue = createCue();
+  const overlay = cue.modal("form", () => createElement("button", null, "Form"), {
+    escape: "manual",
+  });
+  render(createElement(cue.Provider));
+  act(() => {
+    overlay.open();
+  });
+  fireEvent.keyDown(screen.getByText("Form"), { key: "Escape" });
+  expect(cue.catalog()[0]?.instances[0]?.open).toBe(true);
+});
+
+it("applies the dismissal policy when a card reports an Escape dismissal", () => {
+  const cue = createCue();
+  const overlay = cue.modal(
+    "form",
+    (_, ctx) =>
+      createElement("button", { onClick: () => ctx.close(undefined, "escape") }, "Report escape"),
+    { onDismiss: () => false },
+  );
+  render(createElement(cue.Provider));
+  act(() => {
+    overlay.open();
+  });
+  fireEvent.click(screen.getByText("Report escape"));
+  expect(cue.catalog()[0]?.instances[0]?.open).toBe(true);
+});
+
+it("asks the dismissal policy once when a card reports a refused Escape", () => {
+  const cue = createCue();
+  let attempts = 0;
+  const overlay = cue.modal(
+    "form",
+    (_, ctx) =>
+      createElement("button", { onKeyDown: () => ctx.close(undefined, "escape") }, "Form"),
+    {
+      onDismiss: () => {
+        attempts++;
+        return false;
+      },
+    },
+  );
+  render(createElement(cue.Provider));
+  act(() => {
+    overlay.open();
+  });
+  fireEvent.keyDown(screen.getByText("Form"), { key: "Escape" });
+  expect(attempts).toBe(1);
+});
+
+it("lets a popover position itself", () => {
+  const cue = createCue();
+  const overlay = cue.popover("menu", () => "Menu", { position: "manual" });
+  render(createElement(cue.Provider));
+  const anchor = document.createElement("button");
+  document.body.append(anchor);
+  act(() => {
+    overlay.open(undefined, { anchor });
+  });
+  const frame = document.querySelector<HTMLElement>("[data-kind=popover]");
+  expect(frame?.dataset.position).toBe("manual");
+  expect(frame?.style.top).toBe("");
+  anchor.remove();
+});
+
+it("leaves outside presses to a manually positioned popover", () => {
+  const cue = createCue();
+  let presses = 0;
+  const overlay = cue.popover("menu", () => "Menu", { position: "manual" });
+  render(
+    createElement(
+      cue.Provider,
+      null,
+      createElement("button", { onPointerDown: () => presses++ }, "Outside"),
+    ),
+  );
+  act(() => {
+    overlay.open();
+  });
+  fireEvent.pointerDown(screen.getByText("Outside"));
+  expect(presses).toBe(1);
+  expect(cue.catalog()[0]?.instances[0]?.open).toBe(true);
+});
+
+it("removes lower modal frames from keyboard access while another modal is open", () => {
+  const cue = createCue();
+  const overlay = cue.modal<{ title: string }>("modal", ({ title }) =>
+    createElement("button", null, title),
+  );
+  render(createElement(cue.Provider));
+  act(() => {
+    overlay.open({ title: "First" });
+    overlay.open({ title: "Second" });
+  });
+  const first = screen.getByText("First").closest("[data-cue-frame]");
+  const second = screen.getByText("Second").closest("[data-cue-frame]");
+  expect(first?.hasAttribute("inert")).toBe(true);
+  expect(second?.hasAttribute("inert")).toBe(false);
+});
+
+it("does not activate a button beneath an outside press on a popover", () => {
+  const cue = createCue();
+  let presses = 0;
+  const popover = cue.popover("menu", () => "Menu");
+  render(
+    createElement(
+      cue.Provider,
+      null,
+      createElement("button", { onClick: () => presses++ }, "Page"),
+    ),
+  );
+  act(() => {
+    popover.open();
+  });
+  const button = screen.getByText("Page");
+  fireEvent.pointerDown(button);
+  fireEvent.pointerUp(button);
+  fireEvent.click(button);
+  expect(presses).toBe(0);
+});
+
+it("keeps scale positive in a deep stack", () => {
+  const cue = createCue({ scale: { step: 0.6, fade: 0 } });
+  const overlay = cue.modal("layer", () => "Layer");
+  render(createElement(cue.Provider));
+  act(() => {
+    overlay.open();
+    overlay.open();
+    overlay.open();
+  });
+  const back = document.querySelector<HTMLElement>("[data-depth='2']");
+  expect(Number(back?.style.getPropertyValue("--cue-scale"))).toBeGreaterThan(0);
+});
+
 it("re-exports the same environment as @vlkoss/cue-core", () => {
   expect(fromCue).toBe(fromCore);
 
@@ -16,6 +269,20 @@ it("re-exports the same environment as @vlkoss/cue-core", () => {
   environment.define({ name: "note", kind: "dialog", backdrop: false }).open();
 
   expect(environment.getState().instances).toHaveLength(1);
+});
+
+it("forwards abort signals and reports the close reason", async () => {
+  const cue = createCue();
+  const overlay = cue.modal("abortable", () => "Working");
+  const controller = new AbortController();
+  render(createElement(cue.Provider));
+  let pending: ReturnType<typeof overlay.open>;
+  act(() => {
+    pending = overlay.open(undefined, { signal: controller.signal });
+  });
+  act(() => controller.abort());
+  await expect(pending!.outcome).resolves.toEqual({ value: undefined, reason: "abort" });
+  expect(cue.catalog()[0]?.instances[0]?.open).toBe(false);
 });
 
 it("renders a modal opened from a handler", () => {

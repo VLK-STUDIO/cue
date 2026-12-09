@@ -43,22 +43,43 @@ Define a modal from the same instance. The name is how callers and agents refer 
 
 ```tsx
 import { cue } from "./components/cue";
+import { Dialog, DialogContent, DialogTitle } from "@ui-sdk/react/dialog";
 
 export const confirmDelete = cue.modal<{ organizationName: string }, boolean>(
   "confirm-delete",
   (props, ctx) => (
-    <>
-      <h2>Delete {props.organizationName}?</h2>
-      <button type="button" onClick={() => ctx.close(false)}>
-        Cancel
-      </button>
-      <button type="button" onClick={() => ctx.close(true)}>
-        Delete
-      </button>
-    </>
+    <Dialog
+      open={ctx.open}
+      modal={ctx.depth === 0}
+      closeOnOutsidePress
+      onOpenChange={(open, details) => {
+        if (!open)
+          ctx.close(
+            undefined,
+            details.reason === "escape-key"
+              ? "escape"
+              : details.reason === "outside-press"
+                ? "backdrop"
+                : undefined,
+          );
+      }}
+    >
+      <DialogContent inline keepMounted>
+        <DialogTitle>Delete {props.organizationName}?</DialogTitle>
+        <button type="button" onClick={() => ctx.close(false)}>
+          Cancel
+        </button>
+        <button type="button" onClick={() => ctx.close(true)}>
+          Delete
+        </button>
+      </DialogContent>
+    </Dialog>
   ),
+  { escape: "manual" },
 );
 ```
+
+The example uses `@ui-sdk/react` for the dialog. Install it separately; see the [UI SDK guide](https://cue.vlkstudio.com/docs/ui-sdk) for the integration.
 
 Open it from event handlers, effects, or other client code:
 

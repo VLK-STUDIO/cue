@@ -282,6 +282,33 @@ html > body[data-scroll-locked] {
   margin-top: 12px;
 }
 
+.cue-menu {
+  min-width: 11rem;
+  padding: 4px;
+  border: 1px solid light-dark(rgb(0 0 0 / 0.08), rgb(255 255 255 / 0.1));
+  border-radius: 10px;
+  background: light-dark(#fff, #171717);
+  color: light-dark(#171717, #f4f4f5);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.2);
+}
+
+.cue-menu-item {
+  display: flex;
+  align-items: center;
+  min-height: 34px;
+  padding: 0 10px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  outline: none;
+  cursor: pointer;
+}
+
+.cue-menu-item[data-highlighted],
+.cue-menu-item:focus-visible {
+  background: light-dark(rgb(0 0 0 / 0.06), rgb(255 255 255 / 0.1));
+}
+
 .cue-sheet button:not(.cue-close),
 [data-cue-frame][data-kind="popover"] button {
   appearance: none;
