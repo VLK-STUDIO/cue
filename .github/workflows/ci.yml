@@ -17,6 +17,9 @@ jobs:
   ci:
     name: CI
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -65,3 +68,23 @@ jobs:
 
       - name: Check package tarballs
         run: pnpm test:distribution
+
+      - name: Pack release artifacts
+        id: pack
+        uses: changesets/action/pack@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
+
+      - name: Download packed release for inspection
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          github-token: ${{ github.token }}
+          artifact-ids: ${{ steps.pack.outputs.pack-dir-artifact-id }}
+          path: ${{ runner.temp }}/npm-release
+          merge-multiple: true
+
+      - name: Inspect release tarballs
+        run: |
+          test -f "$RUNNER_TEMP/npm-release/publish-plan.json"
+          shopt -s nullglob
+          for TARBALL in "$RUNNER_TEMP/npm-release/packages/"*.tgz; do
+            pnpm test:distribution -- "$TARBALL"
+          done

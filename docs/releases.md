@@ -92,7 +92,7 @@ pnpm test:versioning
 pnpm test:distribution
 ```
 
-The versioning fixture checks package bumps, changelogs, the lockfile, and rejection of pending changesets before publishing. The distribution check also exercises the explicit tarball command used by the workflow.
+The versioning fixture checks package bumps, changelogs, the lockfile, and rejection of pending changesets before publishing. The distribution check also exercises the explicit tarball command used by the workflow. Regular CI additionally packs, uploads, downloads, and inspects Changesets artifacts on GitHub. Both workflows use the built-in GitHub token with Actions read permission for the download, so artifact lookup uses GitHub's REST API.
 
 To retry a release after fixing its code or npm trust settings, start a new **Release** workflow on `main`. There are no package or version inputs. Changesets skips versions already on npm and publishes the remaining versions. A new run also uses the current code; rerunning an old failed job keeps its old commit and saved publish plan.
 
