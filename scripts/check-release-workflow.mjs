@@ -40,6 +40,13 @@ assert.match(
 assert.match(pack, /pnpm test:versioning/);
 assert.match(pack, /pnpm test:distribution -- "\$TARBALL"/);
 assert.match(pack, /artifact-ids: \$\{\{ steps\.pack\.outputs\.pack-dir-artifact-id \}\}/);
+for (const consumer of [pack, ci]) {
+  assert.match(consumer, /actions: read/);
+  assert.match(consumer, /github-token: \$\{\{ github\.token \}\}/);
+  assert.match(consumer, /changesets\/action\/pack@[a-f0-9]{40}/);
+  assert.match(consumer, /artifact-ids: \$\{\{ steps\.pack\.outputs\.pack-dir-artifact-id \}\}/);
+  assert.match(consumer, /pnpm test:distribution -- "\$TARBALL"/);
+}
 assert.match(publish, /needs: pack/);
 assert.match(publish, /environment: npm/);
 assert.match(publish, /id-token: write/);

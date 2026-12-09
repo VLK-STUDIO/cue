@@ -84,6 +84,9 @@ jobs:
     needs: select-mode
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
     outputs:
       pack-dir-artifact-id: ${{ steps.pack.outputs.pack-dir-artifact-id }}
     steps:
@@ -133,6 +136,7 @@ jobs:
       - name: Download packed release for inspection
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
+          github-token: ${{ github.token }}
           artifact-ids: ${{ steps.pack.outputs.pack-dir-artifact-id }}
           path: ${{ runner.temp }}/npm-release
           merge-multiple: true
