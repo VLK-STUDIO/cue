@@ -3,7 +3,13 @@ title: UI SDK
 description: Render a UI SDK dialog inside a Cue frame. Cue keeps the stack.
 ---
 
-Cue opens the overlay and keeps the stack, the backdrop, and the scale. [UI SDK](https://ui-sdk.dev) draws the dialog: the title, the description, the focus trap, and the close button's return value.
+Cue opens the overlay and keeps the stack, the backdrop, and the scale. [UI SDK](https://ui-sdk.dev) supplies the dialog behavior, including its title, description, focus trap, and close button's return value. You supply the card styles.
+
+```sh
+npm i @vlkoss/cue @ui-sdk/react
+```
+
+Import `@vlkoss/cue/styles.css` once in your app, as shown in [getting started](/docs).
 
 Leave `DialogBackdrop` out. Cue supplies the dim. Render `DialogContent` inline so it stays in the frame and scales with it. Set `modal` on the front modal for focus trapping, page isolation, and scroll locking. In full modal mode UI SDK makes Cue's backdrop inert, so let UI SDK handle outside presses and report them to Cue.
 
@@ -44,8 +50,10 @@ export const shareProject = cue.modal<{ project: string }, boolean>(
       <DialogContent inline keepMounted className="cue-sheet">
         <DialogTitle>Share {props.project}</DialogTitle>
         <DialogDescription>Anyone with the link can view this project.</DialogDescription>
-        <DialogClose value="cancel">Cancel</DialogClose>
-        <DialogClose value="copy">Copy link</DialogClose>
+        <div className="cue-actions">
+          <DialogClose value="cancel">Cancel</DialogClose>
+          <DialogClose value="copy">Copy link</DialogClose>
+        </div>
       </DialogContent>
     </Dialog>
   ),
@@ -57,4 +65,59 @@ export const shareProject = cue.modal<{ project: string }, boolean>(
 
 `ctx.open` switches off when the instance closes. `keepMounted` keeps the content for the frame's exit. A `DialogClose` value of `"copy"` resolves the Cue promise as `true`. Cancel and Escape resolve it as `false`. The Escape reason is passed through to `pending.outcome`.
 
+The example returns a choice; it does not copy a link. Perform the clipboard action in the caller when the result is `true`.
+
 Cue makes lower frames inert, and `ctx.depth` gives the front modal the active focus trap. `escape: "manual"` lets UI SDK handle Escape, including Escape in portalled child menus. Configure both UI SDK's `dismissible` and Cue's `onDismiss` when a form must refuse dismissal. UI SDK handles outside dismissal while its modal isolation is active, so a custom Cue backdrop cannot handle that press itself. This example is tested with stacked dialogs, focus restoration, outside presses, and a portalled UI SDK menu in Chromium.
+
+## Starter styles
+
+Copy these styles into your app after importing Cue's stylesheet. The card needs an opaque background so stacked dialogs do not show through each other. The dark colors follow the system preference; replace them with your app's theme tokens if it has its own theme switch.
+
+```css
+.cue-sheet {
+  box-sizing: border-box;
+  width: min(24rem, calc(100vw - 2rem));
+  padding: 1.25rem;
+  border: 1px solid #d4d4d8;
+  border-radius: 0.875rem;
+  background: #fff;
+  color: #18181b;
+  box-shadow: 0 16px 48px rgb(0 0 0 / 0.25);
+}
+
+.cue-sheet h2,
+.cue-sheet p {
+  margin: 0 0 0.75rem;
+}
+
+.cue-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.cue-sheet button {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid currentColor;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.cue-sheet button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+@media (prefers-color-scheme: dark) {
+  .cue-sheet {
+    border-color: #52525b;
+    background: #18181b;
+    color: #fafafa;
+  }
+}
+```
