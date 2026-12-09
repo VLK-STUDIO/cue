@@ -1,8 +1,12 @@
 # Versioning and npm releases
 
-Changesets records package versions and changelogs. The [release workflow](../.github/workflows/release.yml) checks a committed version on main, packs that package, and stages the tarball with npm trusted publishing. A maintainer approves the staged version with 2FA before anyone can install it.
+The [release workflow](../.github/workflows/release.yml) runs on pushes to `main` and follows the [Changesets trusted-publishing workflow](https://changesets.dev/guide/automating#trusted-publishing):
 
-The workspace root, the docs app, and `@repo/typescript-config` stay private. `@vlkoss/cue` and `@vlkoss/cue-core` are the packages this workflow can stage. [@vlkoss/cue@1.1.1 is already on npm](https://www.npmjs.com/package/@vlkoss/cue). `@vlkoss/cue-core` is new, so its first release uses the bootstrap below. Later releases skip that bootstrap.
+1. If changesets are waiting, it opens or updates a version PR with package versions, changelogs, and the lockfile.
+2. When that PR merges, it tests and packs the unpublished versions, then publishes them to npm in dependency order. `@vlkoss/cue-core` publishes before `@vlkoss/cue`.
+3. If every version is already published and tagged, it does nothing.
+
+Publishing uses npm trusted publishing through OIDC. There is no npm token or per-release npm approval. Changesets creates the git tags and GitHub releases after publishing. The workspace root, docs app, and `@repo/typescript-config` remain private.
 
 ## Record a change
 
@@ -12,44 +16,48 @@ For a change that npm consumers will see, run:
 pnpm changeset
 ```
 
-Select `@vlkoss/cue`, `@vlkoss/cue-core`, or both. Choose the bump, and describe what changed for someone using the package. Commit the `.changeset` file with the code. A bug fix is usually a patch. An addition is usually a minor. A breaking change needs a deliberate major bump. Docs site and contributor-only edits do not need a changeset.
+Select `@vlkoss/cue`, `@vlkoss/cue-core`, or both. Choose the bump and describe what changed for someone using the package. Commit the changeset with the code. A bug fix is usually a patch, an addition is usually a minor, and a breaking change needs a deliberate major bump. Docs site and contributor-only edits do not need a changeset. A package README change needs a release because npm updates that page only when a new version is published.
 
-Prepare the release on a clean tree:
+Merge the change into `main`, then review and merge the version PR that Changesets opens. You no longer need to run `pnpm version-packages` yourself. That command remains available for preparing versions locally, and the workflow can publish versions already committed to main without another bump.
 
-```sh
-pnpm version-packages
-pnpm format
-pnpm lint
-pnpm check-types
-pnpm test
-pnpm build
-```
-
-Review and commit the version bumps, changelogs, and lockfile. Each staged release needs a version that is not on the registry yet. Changesets 3.1 exits with code 1 when no release notes are waiting. A package README change needs a release too, because npm refreshes the package page README only when a new version is published.
-
-The Changesets config uses public access, versions packages independently, formats with Oxfmt, and leaves commits and tags to you. Private packages are left alone. `stagedPublishing` is enabled. The workflow still calls `npm stage publish` on one tarball. Leave `changeset publish` unused. It can create git tags during staging.
-
-Run these before you stage a release. Staging still happens only in the GitHub workflow:
-
-```sh
-pnpm check:release
-pnpm test:versioning
-pnpm test:distribution
-```
-
-`check:release` reads the workflow file. `test:versioning` copies the repo, applies a throwaway changeset, and runs the workflow's pending-changeset gate. `test:distribution` packs both packages and installs each tarball with npm and pnpm.
+Changesets versions the packages independently and formats changes with Oxfmt. Private packages are left alone. `stagedPublishing` is disabled so publishing makes versions available to install immediately.
 
 ## One-time setup
 
-1. On npm, confirm you can publish both packages, and turn on account 2FA. Use npm 12.2.2 for the commands below. Sign in on your machine with `npm login` and finish its browser authentication.
-2. On GitHub, open Settings, then Environments, and create an environment named `npm`. Limit deployment branches to `main`. GitHub secrets stay empty of npm tokens. Reviewers on the environment are optional. npm approval is the release gate.
-3. `release.yml` has to be on `main` before you register it as the trusted workflow.
+1. In GitHub Settings, Actions, General, enable **Allow GitHub Actions to create and approve pull requests**. The version job uses the built-in GitHub token. Because bot-created PRs do not automatically trigger CI, it explicitly dispatches the CI workflow on the version PR branch.
+2. Create a GitHub environment named `npm` and limit its deployment branches to `main`. Leave required reviewers unset for fully automatic publishing. Reviewers can be added if you want a GitHub approval before publishing.
+3. Configure an npm trusted publisher for each package using the values below. Keep npm account 2FA enabled. No npm token belongs in GitHub secrets.
 
-### Bootstrap `@vlkoss/cue-core`
+| Field               | Value       |
+| ------------------- | ----------- |
+| GitHub organization | VLK-STUDIO  |
+| Repository          | cue         |
+| Workflow filename   | release.yml |
+| Environment         | npm         |
+| Allowed operation   | npm publish |
 
-Trusted publishers attach only to a package that already exists on npm. `@vlkoss/cue` already exists. Use this bootstrap for `@vlkoss/cue-core`.
+### Switch an existing staging-only publisher
 
-Build and pack the committed version, then make a separate bootstrap prerelease in a temporary directory. Replace `2.0.0` below if `packages/core/package.json` has moved on:
+If you followed the previous release setup, change the allowed operation from staging to publishing in each package's npm settings before merging this workflow. A staging-only publisher cannot publish these releases.
+
+With npm 12.2.2, you can also inspect and replace the configuration from the CLI. Sign in with `npm login` first. npm requires your 2FA for trust changes. Only one publisher can exist per package, so revoke the existing configuration by its id before registering the replacement:
+
+```sh
+npm trust list @vlkoss/cue-core
+npm trust revoke --id CORE_TRUST_ID @vlkoss/cue-core
+npm trust github @vlkoss/cue-core --file release.yml --repo VLK-STUDIO/cue --env npm --allow-publish
+npm trust list @vlkoss/cue
+npm trust revoke --id CUE_TRUST_ID @vlkoss/cue
+npm trust github @vlkoss/cue --file release.yml --repo VLK-STUDIO/cue --env npm --allow-publish
+```
+
+Skip revocation when no publisher exists. In each package's access settings, you can continue requiring two-factor authentication and disallowing tokens. Trusted publishing supports that setting.
+
+### Bootstrap a package that does not exist on npm
+
+Trusted publishers attach to existing packages. If `@vlkoss/cue-core` already shows `0.0.0-stage` or a published version on npm, skip this bootstrap and configure its publisher above.
+
+For a new package, first build and pack the committed version, then create a separate bootstrap prerelease. Replace `2.0.0` below if the committed version has changed:
 
 ```sh
 pnpm install --frozen-lockfile
@@ -66,67 +74,28 @@ npm stage publish /tmp/cue-release/vlkoss-cue-core-2.0.0-bootstrap.0.tgz --acces
 npm stage list @vlkoss/cue-core
 ```
 
-Staging a new package creates a registry placeholder. The staged tarball stays unavailable until someone approves it. Leave this bootstrap stage unapproved, and save its stage id.
+Leave the bootstrap stage unapproved and register the trusted publisher with `--allow-publish`. Keep the stage until CI publishes the stable version. Rejecting the only stage before any version is published can remove the package and its publisher. npm also expires a new publisher if its first successful publish does not happen within two days.
 
-Keep that stage until CI has published the stable version. Rejecting the only staged version before any version is published can remove the package and its trusted publisher.
+After the stable version is on npm, reject the bootstrap stage with `npm stage reject BOOTSTRAP_STAGE_ID` and verify the publisher with `npm trust list @vlkoss/cue-core`. Use the bootstrap stage id, not a stable release id.
 
-### Trusted publisher
+## Validation and retries
 
-In the npm settings for each package, add a GitHub trusted publisher with these values:
+The release workflow uses Changesets Action 2.1.2 with Changesets CLI 3.1.0. Its mode selection, version PR, packing, and publishing run in separate jobs. Every job checks out the triggering commit. Only the publish job has `id-token: write`.
 
-| Field               | Value                  |
-| ------------------- | ---------------------- |
-| GitHub organization | VLK-STUDIO             |
-| Repository          | cue                    |
-| Workflow filename   | release.yml            |
-| Environment         | npm                    |
-| Allowed operation   | npm stage publish only |
+Before publishing, the pack job checks format, lint, types, unit tests, browser tests, production builds, and versioning. It packs the unpublished versions using the Changesets publish plan, then downloads and installs those exact tarballs in clean npm and pnpm consumers. The publish job consumes the same artifact, with lifecycle scripts disabled, and publishes packages in the order Changesets calculates from their dependencies.
+
+Run these locally when changing the release tooling:
 
 ```sh
-npm trust github @vlkoss/cue --file release.yml --repo VLK-STUDIO/cue --env npm --allow-stage-publish
-npm trust github @vlkoss/cue-core --file release.yml --repo VLK-STUDIO/cue --env npm --allow-stage-publish
-npm trust list @vlkoss/cue
-npm trust list @vlkoss/cue-core
+pnpm check:release
+pnpm test:versioning
+pnpm test:distribution
 ```
 
-Finish 2FA in the browser. In each package's access settings, require two-factor authentication and disallow tokens. OIDC staging still works with that setting.
+The versioning fixture checks package bumps, changelogs, the lockfile, and rejection of pending changesets before publishing. The distribution check also exercises the explicit tarball command used by the workflow.
 
-`@vlkoss/cue` can be trusted as soon as `release.yml` is on `main`. `@vlkoss/cue-core` can be trusted after the bootstrap stage exists. npm drops a new trusted publisher if the first successful publish does not happen within two days. Create the trust close to that first CI release, and create it again if it expires.
+To retry a release after fixing its code or npm trust settings, start a new **Release** workflow on `main`. There are no package or version inputs. Changesets skips versions already on npm and publishes the remaining versions. A new run also uses the current code; rerunning an old failed job keeps its old commit and saved publish plan.
 
-## Stage and approve
+Merging this workflow will trigger publication of the already-committed `2.0.0` versions, provided npm trust is configured and validation passes.
 
-1. Commit the version and changelog on `main`. The workflow refuses a pending changeset, a prerelease version, a version already on npm, or any branch other than `main`.
-2. In GitHub Actions, select Stage npm release, run it on `main`, and enter the package plus the exact committed version.
-3. The validate job runs format, lint, types, tests, the build, and the versioning fixture. It packs the selected package, checks that tarball in clean npm and pnpm consumers, and uploads it. The `npm` environment job downloads that artifact and runs `npm stage publish` with OIDC. Only that job has `id-token: write`. It does not install the workspace, and it does not run package lifecycle scripts.
-4. Read the stage id from the job log or from npm. Inspect the staged package, then approve it:
-
-```sh
-npm stage list @vlkoss/cue
-npm stage view STAGE_ID
-npm stage download STAGE_ID
-npm stage approve STAGE_ID
-```
-
-Use the package you staged in `npm stage list`. Approval needs a maintainer's 2FA. Staging from this public repository adds provenance. If a run fails, look at existing staged versions before starting another run. A successful stage is waiting for approval.
-
-`@vlkoss/cue` depends on the committed `@vlkoss/cue-core` version. When both versions are new, stage and approve `@vlkoss/cue-core` first.
-
-After npm shows the version, tag the commit the workflow used:
-
-```sh
-git tag @vlkoss/cue@RELEASE_VERSION RELEASE_COMMIT_SHA
-git push origin refs/tags/@vlkoss/cue@RELEASE_VERSION
-```
-
-Use the same form for `@vlkoss/cue-core`. Use the workflow commit, not whatever `main` points at later. Write GitHub release notes only after npm shows the version.
-
-After the first stable `@vlkoss/cue-core` is on npm, reject the bootstrap stage and check that the trusted publisher is still there:
-
-```sh
-npm stage reject BOOTSTRAP_STAGE_ID
-npm trust list @vlkoss/cue-core
-```
-
-Rejection needs 2FA. Use the bootstrap stage id, not the stable release id.
-
-Official references: [npm trusted publishers](https://docs.npmjs.com/trusted-publishers/), [npm staging](https://docs.npmjs.com/cli/v12/commands/npm-stage/), [npm trust](https://docs.npmjs.com/cli/v12/commands/npm-trust/), [npm README updates](https://docs.npmjs.com/about-package-readme-files/), and [Changesets](https://changesets.dev).
+Official references: [Changesets automation](https://changesets.dev/guide/automating), [Changesets actions](https://github.com/changesets/action/tree/v2.1.2), [npm trusted publishers](https://docs.npmjs.com/trusted-publishers/), and [npm trust](https://docs.npmjs.com/cli/v12/commands/npm-trust/).

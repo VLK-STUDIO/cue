@@ -103,7 +103,7 @@ try {
   commitFixture(fixture);
   run({ command: "git", args: ["branch", "-D", "main"], cwd: fixture });
   const pending = checkReleaseVersioning({ directory: fixture, status: 1 });
-  assert((pending.stdout + pending.stderr).includes("Apply pending changesets before staging."));
+  assert((pending.stdout + pending.stderr).includes("Apply pending changesets before publishing."));
   console.log(
     "Versioning fixture passed: package bumps, changelogs, frozen lockfile, private root, no automatic commits or tags, and the release gate sees a committed pending note.",
   );

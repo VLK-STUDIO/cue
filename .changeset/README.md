@@ -14,4 +14,4 @@ Pick the package, choose major, minor, or patch, and write a short summary. Comm
 
 ## Release
 
-`pnpm version-packages` applies pending changesets, bumps versions, writes changelogs, and refreshes the lockfile. Commit that result. Publishing happens from the GitHub workflow, which stages a tarball for npm approval. See [docs/releases.md](../docs/releases.md).
+Pushes to `main` run the release workflow. Changesets opens or updates a version PR with package bumps, changelogs, and the lockfile. Merge that PR to publish the new versions to npm automatically. See [docs/releases.md](../docs/releases.md) for the trusted-publisher setup and retry instructions.
