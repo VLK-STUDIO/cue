@@ -1,0 +1,83 @@
+---
+title: Stacking
+description: Open a modal from another modal. The ones behind scale down and fade.
+---
+
+Modals in one Cue environment share a stack and one backdrop. The front modal stays full size. Each modal behind it scales down and shifts up. The one directly behind is at four fifths opacity, and each step further loses another fifth. Five stay visible. The sixth is gone. A new modal rises and fades in. Closing the front one eases the next modal back to full size.
+
+<Demo>
+  <DemoPreview>
+    <StackingDemo />
+  </DemoPreview>
+
+```tsx
+export const stackLayer = cue.modal<{ level: number }>("stack-layer", (props, ctx) => (
+  <>
+    <h2>Level {props.level}</h2>
+    <p>The modals behind this one scale down.</p>
+    <button type="button" onClick={() => ctx.closeStack()}>
+      Close all
+    </button>
+    <button type="button" onClick={() => stackLayer.open({ level: props.level + 1 })}>
+      Open another
+    </button>
+  </>
+));
+
+stackLayer.open({ level: 1 });
+```
+
+</Demo>
+
+Open a modal, then Open another. Each press adds a level on the same definition. The new card rises in, and the ones behind scale down and fade. Close all clears the stack. Escape peels off only the front one. The backdrop stays one dim for the whole stack.
+
+`ctx.depth` is `0` on the front modal and increases behind it. The frame already applies the motion, so most overlays never read it.
+
+## Scale
+
+`step` is how much each modal behind the front one shrinks. `shift` is how far it moves up, in pixels. `fade` is how much opacity each step back loses. The defaults are `0.04`, `16`, and `0.2`. Steep uses a larger step. `fade: 0` keeps every modal fully opaque. Flat turns the shrink, the shift, and the fade off.
+
+<Demo>
+  <DemoPreview>
+    <ScaleDemo />
+  </DemoPreview>
+
+```tsx
+const steep = createCue({ scale: { step: 0.08, shift: 28, fade: 0.2 } });
+const solid = createCue({ scale: { fade: 0 } });
+const flat = createCue({ scale: false });
+```
+
+</Demo>
+
+## Backdrop
+
+The environment has one dim. A modal uses it unless the definition passes `backdrop: false` or its own component. Cue walks from the front and skips anyone who opted out, so a popover or a picker can open over a modal without clearing that modal's dim. The dim stays mounted through the exit of the last modal that contributed one.
+
+`open` on the backdrop is true while a contributor is still open. `close()` dismisses the front overlay. `close({ strategy: "all" })` clears the stack. A popover using Cue's outside handling receives an outside press first.
+
+```tsx
+import type { CueBackdropProps } from "@vlkoss/cue";
+
+function Dim({ open, close }: CueBackdropProps) {
+  return <div data-open={open || undefined} onPointerDown={() => close()} />;
+}
+
+export const cue = createCue({ backdrop: Dim });
+
+export const picker = cue.modal("picker", render, { backdrop: false });
+```
+
+The default dim is the one from `@vlkoss/cue/styles.css`. Pass `backdrop` only when the app already has its own.
+
+## Independent environments
+
+Each environment has its own stack and backdrop. The most recently opened overlay is in front.
+
+<DemoPreview>
+  <MultipleEnvironmentsDemo />
+</DemoPreview>
+
+## Styling
+
+Override the stylesheet after importing it. `--cue-base-z` sets the base stacking order on `[data-cue-root]`; Cue adds its own order when multiple environments are open. Keep custom portal containers out of clipping and unexpected stacking contexts. Change modal placement with `[data-cue-frame][data-kind="modal"]`. The stylesheet uses `exitMs` for its transitions, so keep custom exit transitions within that duration. The supplied motion turns off when the user requests reduced motion.

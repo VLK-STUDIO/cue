@@ -1,6 +1,6 @@
 # cue
 
-Cue gives a React app one small, imperative overlay environment. Create it once, define overlays from that instance, and mount its provider near the root.
+Cue gives a React app one environment for modals, dialogs, and popovers. Create it once, define overlays from that instance, and open them from anywhere.
 
 ## Install
 
@@ -8,9 +8,13 @@ Cue gives a React app one small, imperative overlay environment. Create it once,
 npm i @vlkoss/cue
 ```
 
-## Create a Cue
+Import the sheet once. It positions the stack, fades the backdrop, and runs the enter and exit motion.
 
-Start with no configuration:
+```css
+@import "@vlkoss/cue/styles.css";
+```
+
+## Create a Cue
 
 ```tsx
 // components/cue.ts
@@ -28,67 +32,64 @@ import { cue } from "./components/cue";
 
 export function App() {
   return (
-    <cue.OverlayProvider>
+    <cue.Provider>
       <Page />
-    </cue.OverlayProvider>
+    </cue.Provider>
   );
 }
 ```
 
-Define an overlay from the same instance. The callback receives application props first and Cue runtime context second.
+Define a modal from the same instance. The name is how callers and agents refer to it.
 
 ```tsx
 import { cue } from "./components/cue";
+import { Dialog, DialogContent, DialogTitle } from "@ui-sdk/react/dialog";
 
-export const confirmDialog = cue.createOverlay<{ message: string }, boolean>((props, ctx) => (
-  <div role="dialog" aria-hidden={!ctx.open}>
-    <p>{props.message}</p>
-    <button type="button" onClick={() => ctx.close({ result: false })}>
-      Cancel
-    </button>
-    <button type="button" onClick={() => ctx.close({ result: true })}>
-      Confirm
-    </button>
-  </div>
-));
+export const confirmDelete = cue.modal<{ organizationName: string }, boolean>(
+  "confirm-delete",
+  (props, ctx) => (
+    <Dialog
+      open={ctx.open}
+      modal={ctx.depth === 0}
+      closeOnOutsidePress
+      onOpenChange={(open, details) => {
+        if (!open)
+          ctx.close(
+            undefined,
+            details.reason === "escape-key"
+              ? "escape"
+              : details.reason === "outside-press"
+                ? "backdrop"
+                : undefined,
+          );
+      }}
+    >
+      <DialogContent inline keepMounted>
+        <DialogTitle>Delete {props.organizationName}?</DialogTitle>
+        <button type="button" onClick={() => ctx.close(false)}>
+          Cancel
+        </button>
+        <button type="button" onClick={() => ctx.close(true)}>
+          Delete
+        </button>
+      </DialogContent>
+    </Dialog>
+  ),
+  { escape: "manual" },
+);
 ```
 
-Open it from event handlers, effects, or other client-side code:
+The example uses `@ui-sdk/react` for the dialog. Install it separately; see the [UI SDK guide](https://cue.vlkstudio.com/docs/ui-sdk) for the integration.
+
+Open it from event handlers, effects, or other client code:
 
 ```tsx
-const close = confirmDialog.open({ message: "Archive this project?" });
-const result = await confirmDialog.openAsync({ message: "Delete this project?" });
-confirmDialog.closeAll();
+const deleted = await confirmDelete.open({ organizationName: "VLK Studio" });
 ```
 
-`open()` returns a close function for that instance. `close({ result })` settles the matching `openAsync()` call. Props with only optional keys can be omitted from `open()` and `openAsync()`.
+`open` returns a promise of the result. Dismissal resolves `undefined`. `cue.dialog` and `cue.popover` take the same shape. Stacked modals share one backdrop. The one behind the front scales down and, with the default `fade` of `0.2`, sits at four fifths opacity. The sixth is gone. The frame positions that stack. The card you render owns focus, its accessible name, and scroll locking.
 
-## Using shadcn
-
-If your app uses shadcn, the [Using Cue with shadcn guide](https://cue.vlkstudio.com/docs/shadcn) explains the registry setup and the shared backdrop adapter.
-
-## Customization
-
-Cue has no backdrop or shared components by default. Add them with `createCue({ backdrop, delay, components })` when your application needs them. See the [Customization guide](https://cue.vlkstudio.com/docs/customization).
-
-## Next.js
-
-Put `createCue()` and the overlay definitions in a client-side module. A server layout can render the provider:
-
-```tsx
-// app/layout.tsx
-import { cue } from "@/components/cue";
-
-export default function RootLayout({ children }: { children: React.ReactNode }) {
-  return (
-    <html>
-      <body>
-        <cue.OverlayProvider>{children}</cue.OverlayProvider>
-      </body>
-    </html>
-  );
-}
-```
+`@vlkoss/cue/core` exports the environment. It is the same module as `@vlkoss/cue-core`.
 
 ## Docs
 

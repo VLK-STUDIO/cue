@@ -1,24 +1,17 @@
 # Changesets
 
-Versioning for `@vlkoss/cue` uses [Changesets](https://github.com/changesets/changesets).
+Versioning for `@vlkoss/cue` and `@vlkoss/cue-core` uses [Changesets](https://github.com/changesets/changesets).
 
 ## Add a changeset
 
-When a PR changes the published package, run:
+When a PR changes a published package, run:
 
 ```sh
 pnpm changeset
 ```
 
-Pick `@vlkoss/cue`, choose major / minor / patch, and write a short summary. Commit the file under `.changeset/`.
+Pick the package, choose major, minor, or patch, and write a short summary. Commit the file under `.changeset/`.
 
 ## Release
 
-On `main`, the release workflow opens a "Version Packages" PR when changesets are pending. Merging that PR bumps the version, updates the changelog, and publishes to npm.
-
-Locally:
-
-```sh
-pnpm version-packages   # consume changesets, bump version, write CHANGELOG
-pnpm release            # build @vlkoss/cue and publish
-```
+`pnpm version-packages` applies pending changesets, bumps versions, writes changelogs, and refreshes the lockfile. Commit that result. Publishing happens from the GitHub workflow, which stages a tarball for npm approval. See [docs/releases.md](../docs/releases.md).

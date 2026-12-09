@@ -1,7 +1,7 @@
 {
   "name": "@vlkoss/cue",
   "version": "1.1.1",
-  "description": "Imperative React overlays with isolated Cue environments, typed shared components, and one shared backdrop.",
+  "description": "Imperative overlays for React. Modals, dialogs, and popovers from one Cue environment.",
   "keywords": [
     "dialog",
     "imperative",
@@ -23,7 +23,12 @@
     "directory": "packages/react"
   },
   "files": [
-    "dist"
+    "dist",
+    "!dist/**/*.map",
+    "styles.css",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md"
   ],
   "type": "module",
   "sideEffects": false,
@@ -31,7 +36,12 @@
     ".": {
       "types": "./src/index.ts",
       "import": "./src/index.ts"
-    }
+    },
+    "./core": {
+      "types": "./src/core.ts",
+      "import": "./src/core.ts"
+    },
+    "./styles.css": "./styles.css"
   },
   "publishConfig": {
     "main": "./dist/index.js",
@@ -40,18 +50,26 @@
       ".": {
         "types": "./dist/index.d.ts",
         "import": "./dist/index.js"
-      }
+      },
+      "./core": {
+        "types": "./dist/core.d.ts",
+        "import": "./dist/core.js"
+      },
+      "./styles.css": "./styles.css"
     },
     "access": "public"
   },
   "scripts": {
-    "build": "tsc",
+    "build": "rm -rf dist && tsc",
     "dev": "tsc --watch",
     "lint": "oxlint",
     "format": "oxfmt --check",
     "check-types": "tsc --noEmit",
     "test": "vitest run --typecheck",
-    "prepublishOnly": "tsc"
+    "prepack": "rm -rf dist && tsc"
+  },
+  "dependencies": {
+    "@vlkoss/cue-core": "workspace:*"
   },
   "devDependencies": {
     "@repo/typescript-config": "workspace:*",
@@ -63,7 +81,8 @@
     "oxfmt": "^0.66.0",
     "oxlint": "^1.81.0",
     "typescript": "7.0.2",
-    "vitest": "^4.0.10"
+    "vitest": "^4.0.10",
+    "zod": "^4.5.4"
   },
   "peerDependencies": {
     "react": ">=18",

@@ -1,0 +1,63 @@
+{
+  "name": "@vlkoss/cue-core",
+  "version": "2.0.0",
+  "description": "Framework-agnostic overlay environment: kinds, a stack, and one shared backdrop.",
+  "keywords": [
+    "dialog",
+    "modal",
+    "overlay",
+    "popover"
+  ],
+  "homepage": "https://cue.vlkstudio.com",
+  "bugs": {
+    "url": "https://github.com/VLK-STUDIO/cue/issues"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/VLK-STUDIO/cue.git",
+    "directory": "packages/core"
+  },
+  "files": [
+    "dist",
+    "!dist/**/*.map",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "import": "./src/index.ts"
+    }
+  },
+  "publishConfig": {
+    "main": "./dist/index.js",
+    "types": "./dist/index.d.ts",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "import": "./dist/index.js"
+      }
+    },
+    "access": "public"
+  },
+  "scripts": {
+    "build": "rm -rf dist && tsc",
+    "dev": "tsc --watch",
+    "lint": "oxlint",
+    "format": "oxfmt --check",
+    "check-types": "tsc --noEmit",
+    "test": "vitest run",
+    "prepack": "rm -rf dist && tsc"
+  },
+  "devDependencies": {
+    "@repo/typescript-config": "workspace:*",
+    "oxfmt": "^0.66.0",
+    "oxlint": "^1.81.0",
+    "typescript": "7.0.2",
+    "vitest": "^4.0.10"
+  }
+}

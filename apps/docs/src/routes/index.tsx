@@ -3,13 +3,13 @@ import { HomeLayout } from "fumadocs-ui/layouts/home";
 import { LogoMark } from "@/components/logo";
 import { baseOptions } from "@/lib/layout.shared";
 import { appName, githubUrl, homeImageRoute, siteDescription } from "@/lib/shared";
-import { welcomeDialog } from "@/components/overlays";
+import { LandingStage } from "@/components/demos";
 import { pageHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/")({
   head: () =>
     pageHead({
-      title: `${appName} · programmatic React overlays`,
+      title: `${appName} · modals, dialogs, and popovers`,
       description: siteDescription,
       path: "/",
       image: homeImageRoute,
@@ -25,17 +25,14 @@ function Home() {
         <LogoMark className="om-logo om-logo-hero" />
         <h1 className="om-landing-title">{appName}</h1>
         <p className="om-landing-tagline">{siteDescription}</p>
+        <LandingStage />
         <div className="om-landing-actions">
-          <button
-            type="button"
-            className="om-button om-button-primary"
-            onClick={() => welcomeDialog.open()}
-          >
-            Open dialog
-          </button>
           <a href={githubUrl} className="om-button" target="_blank" rel="noreferrer noopener">
             GitHub →
           </a>
+          <Link to="/docs/$" params={{ _splat: "ui-sdk" }} className="om-button">
+            Integration
+          </Link>
         </div>
         <Link to="/docs/$" params={{ _splat: "" }} className="om-landing-docs">
           Documentation

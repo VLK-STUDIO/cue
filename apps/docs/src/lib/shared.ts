@@ -3,7 +3,7 @@ import { createGetUrl } from "fumadocs-core/source";
 export const appName = "cue";
 export const packageName = "@vlkoss/cue";
 export const siteUrl = "https://cue.vlkstudio.com";
-export const siteDescription = "The simplest way to manage programmatic overlays in React.";
+export const siteDescription = "Open a modal, a dialog, or a popover from anywhere.";
 
 export const docsRoute = "/docs";
 export const docsImageRoute = "/og/docs";

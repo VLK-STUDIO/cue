@@ -43,9 +43,9 @@ function RootComponent() {
       </head>
       <body className="flex flex-col min-h-screen">
         <RootProvider>
-          <cue.OverlayProvider>
+          <cue.Provider>
             <Outlet />
-          </cue.OverlayProvider>
+          </cue.Provider>
         </RootProvider>
         <Scripts />
       </body>

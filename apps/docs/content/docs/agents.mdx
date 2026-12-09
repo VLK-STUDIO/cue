@@ -1,0 +1,46 @@
+---
+title: Agents
+description: An agent opens an overlay by the same name the app uses.
+---
+
+`cue.catalog()` lists names, kinds, descriptions, schemas, and active instances in one environment. Define an input schema to enable opening by name. Any validator implementing Standard Schema works, including Zod.
+
+```tsx
+import { z } from "zod";
+import type { OverlayContext } from "@vlkoss/cue";
+
+const input = z.object({ projectId: z.string() });
+
+export const editProject = cue.modal(
+  "edit-project",
+  (props, ctx: OverlayContext<{ name: string }>) => (
+    <ProjectEditor projectId={props.projectId} onDone={ctx.close} />
+  ),
+  { description: "Open the project editor", inputSchema: input },
+);
+
+const catalog = cue.catalog();
+const result = await cue.invoke("edit-project", { projectId: "p1" });
+```
+
+`invoke` validates the payload, including asynchronous schemas, and uses the validated output. It rejects unknown names, definitions without a schema, and invalid payloads. Its promise resolves to the overlay result as `unknown`, and has `close()` and `outcome` like a typed opening:
+
+```tsx
+const pending = cue.invoke("edit-project", { projectId: "p1" }, { signal });
+const { value, reason } = await pending.outcome;
+```
+
+Abort and provider unmount settle the invocation even if validation is still running. Both `pending` and `pending.outcome` reject when validation fails. Direct typed `handle.open()` calls do not run the schema. The catalog exposes the schema object for application code; it is not necessarily JSON-serializable. Export a JSON schema through your validator or supply one in your own bridge when an external tool needs it.
+
+The schema infers the renderer's payload and the argument to `open`. The result type is separate, so annotate `OverlayContext<Result>` when the overlay returns a value. For a transforming schema, typed `open` takes the schema's output because it passes the value directly to the renderer. `invoke` accepts unknown input, validates it, and passes the transformed output.
+
+Validation does not grant permission. An application bridge must decide which callers can discover and invoke each overlay, and enforce authorization before calling `invoke`. Avoid exposing the whole catalog to untrusted callers by default.
+
+Definitions can also compose ordinary application workflows:
+
+```tsx
+const project = await selectProject.open();
+if (!project) return;
+const changes = await editProject.open({ projectId: project.id });
+if (changes && (await confirmChanges.open({ changes }))) await saveProject(changes);
+```

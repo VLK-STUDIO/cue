@@ -29,6 +29,9 @@ jobs:
           node-version: 24
           cache: pnpm
 
+      - name: Check release workflow
+        run: node scripts/check-release-workflow.mjs
+
       - name: Install
         run: pnpm install --frozen-lockfile
 
@@ -44,5 +47,17 @@ jobs:
       - name: Test
         run: pnpm exec turbo run test
 
+      - name: Install Chromium
+        run: pnpm --filter docs exec playwright install --with-deps chromium
+
+      - name: Browser integration tests
+        run: pnpm --filter docs test:e2e
+
       - name: Build
         run: pnpm exec turbo run build
+
+      - name: Check versioning
+        run: pnpm test:versioning
+
+      - name: Check package tarballs
+        run: pnpm test:distribution

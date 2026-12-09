@@ -1,0 +1,60 @@
+---
+title: UI SDK
+description: Render a UI SDK dialog inside a Cue frame. Cue keeps the stack.
+---
+
+Cue opens the overlay and keeps the stack, the backdrop, and the scale. [UI SDK](https://ui-sdk.dev) draws the dialog: the title, the description, the focus trap, and the close button's return value.
+
+Leave `DialogBackdrop` out. Cue supplies the dim. Render `DialogContent` inline so it stays in the frame and scales with it. Set `modal` on the front modal for focus trapping, page isolation, and scroll locking. In full modal mode UI SDK makes Cue's backdrop inert, so let UI SDK handle outside presses and report them to Cue.
+
+<Demo>
+  <DemoPreview>
+    <UiSdkDemo />
+  </DemoPreview>
+
+```tsx
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "@ui-sdk/react/dialog";
+import { cue } from "./cue";
+
+export const shareProject = cue.modal<{ project: string }, boolean>(
+  "share-project",
+  (props, ctx) => (
+    <Dialog
+      open={ctx.open}
+      modal={ctx.depth === 0}
+      closeOnOutsidePress
+      onOpenChange={(next, details) => {
+        if (!next)
+          ctx.close(
+            details.returnValue === "copy",
+            details.reason === "escape-key"
+              ? "escape"
+              : details.reason === "outside-press"
+                ? "backdrop"
+                : undefined,
+          );
+      }}
+    >
+      <DialogContent inline keepMounted className="cue-sheet">
+        <DialogTitle>Share {props.project}</DialogTitle>
+        <DialogDescription>Anyone with the link can view this project.</DialogDescription>
+        <DialogClose value="cancel">Cancel</DialogClose>
+        <DialogClose value="copy">Copy link</DialogClose>
+      </DialogContent>
+    </Dialog>
+  ),
+  { escape: "manual" },
+);
+```
+
+</Demo>
+
+`ctx.open` switches off when the instance closes. `keepMounted` keeps the content for the frame's exit. A `DialogClose` value of `"copy"` resolves the Cue promise as `true`. Cancel and Escape resolve it as `false`. The Escape reason is passed through to `pending.outcome`.
+
+Cue makes lower frames inert, and `ctx.depth` gives the front modal the active focus trap. `escape: "manual"` lets UI SDK handle Escape, including Escape in portalled child menus. Configure both UI SDK's `dismissible` and Cue's `onDismiss` when a form must refuse dismissal. UI SDK handles outside dismissal while its modal isolation is active, so a custom Cue backdrop cannot handle that press itself. This example is tested with stacked dialogs, focus restoration, outside presses, and a portalled UI SDK menu in Chromium.

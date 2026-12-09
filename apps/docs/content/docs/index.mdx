@@ -1,9 +1,9 @@
 ---
 title: Getting started
-description: Create a Cue environment and open your first overlay.
+description: Create a Cue environment and open a modal from anywhere.
 ---
 
-Cue starts with one local instance. Create it once, mount its provider, and define overlays from that instance.
+Create one Cue environment, mount its provider, and open overlays from that instance.
 
 ## Install
 
@@ -11,11 +11,13 @@ Cue starts with one local instance. Create it once, mount its provider, and defi
 npm i @vlkoss/cue
 ```
 
-If you use shadcn, use the [Using Cue with shadcn](/docs/shadcn) setup instead.
+Import the sheet once. It positions the stack, fades the backdrop, and runs the enter and exit motion. Your own CSS styles the card. Focus, the accessible name, and scroll locking stay on that card.
+
+```css
+@import "@vlkoss/cue/styles.css";
+```
 
 ## Create a Cue
-
-Start with the smallest possible configuration:
 
 ```tsx
 // components/cue.ts
@@ -26,52 +28,85 @@ import { createCue } from "@vlkoss/cue";
 export const cue = createCue();
 ```
 
-You now have the Cue instance used to define and open your overlays.
-
 ## Mount the provider
-
-Mount the provider for that same Cue instance near the root of the app:
 
 ```tsx
 import { cue } from "./components/cue";
 
 export function App() {
   return (
-    <cue.OverlayProvider>
+    <cue.Provider>
       <Page />
-    </cue.OverlayProvider>
+    </cue.Provider>
   );
 }
 ```
 
-## Define an overlay
+## Open a modal
 
-The first callback argument contains only values passed to `open()` or `openAsync()`. Cue runtime values live in the second argument.
+The first argument is the overlay's name. The render function receives the payload, then the instance context.
 
 ```tsx
 import { cue } from "./components/cue";
+import { Dialog, DialogContent, DialogTitle } from "@ui-sdk/react/dialog";
 
-export const welcome = cue.createOverlay<{ message: string }>((props, ctx) => (
-  <div role="dialog" aria-hidden={!ctx.open}>
-    <p>{props.message}</p>
-    <button type="button" onClick={() => ctx.close()}>
-      Close
-    </button>
-  </div>
-));
+export const confirmDelete = cue.modal<{ organizationName: string }, boolean>(
+  "confirm-delete",
+  (props, ctx) => (
+    <Dialog
+      open={ctx.open}
+      modal={ctx.depth === 0}
+      closeOnOutsidePress
+      onOpenChange={(open, details) => {
+        if (!open)
+          ctx.close(
+            undefined,
+            details.reason === "escape-key"
+              ? "escape"
+              : details.reason === "outside-press"
+                ? "backdrop"
+                : undefined,
+          );
+      }}
+    >
+      <DialogContent inline keepMounted>
+        <DialogTitle>Delete {props.organizationName}?</DialogTitle>
+        <button type="button" onClick={() => ctx.close(false)}>
+          Cancel
+        </button>
+        <button type="button" onClick={() => ctx.close(true)}>
+          Delete
+        </button>
+      </DialogContent>
+    </Dialog>
+  ),
+  { escape: "manual" },
+);
 ```
 
-Open it from an event handler, effect, or any other client-side code:
+`open` returns a promise of the result. `close` on that promise settles it too.
+The example uses `@ui-sdk/react` for the dialog's focus handling and page isolation. See [UI SDK](/docs/ui-sdk) for the full integration.
 
 ```tsx
-welcome.open({ message: "Hello from Cue" });
+const deleted = await confirmDelete.open({ organizationName: "VLK Studio" });
 ```
 
-`open()` returns a close function for that instance. `openAsync()` returns a Promise that resolves when the instance closes.
+<Demo>
+  <DemoPreview>
+    <ResultDemo />
+  </DemoPreview>
+
+```tsx
+const deleted = await confirmDelete.open({ organizationName: "VLK Studio" });
+```
+
+</Demo>
+
+Dismissal, Escape, and `close()` with no value resolve `undefined`.
 
 ## Next.js
 
-Put `createCue()` and the overlay definitions in a client-side module. A server layout can render the provider:
+Put `createCue()` and the overlay definitions in a client module. A server layout can render the provider.
 
 ```tsx
 // app/layout.tsx
@@ -81,11 +116,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html>
       <body>
-        <cue.OverlayProvider>{children}</cue.OverlayProvider>
+        <cue.Provider>{children}</cue.Provider>
       </body>
     </html>
   );
 }
 ```
 
-`createCue()` and `cue.createOverlay()` do not use hooks, so client-side modules can call them at module scope.
+`createCue()`, `cue.modal()`, `cue.dialog()`, and `cue.popover()` do not use hooks, so a client module can call them at module scope.

@@ -1,12 +1,21 @@
 export { createCue } from "./create-cue.js";
 export type {
-  CloseOptions,
   CueBackdrop,
   CueBackdropCloseOptions,
-  CueComponents,
+  CueBackdropProps,
   CueOptions,
   OverlayContext,
-  OverlayDefinitionOptions,
+  OverlayRenderer,
+  ProviderProps,
+  ScaleOptions,
+} from "./create-cue.js";
+export type {
+  CatalogEntry,
+  CloseOutcome,
+  CloseReason,
+  DismissReason,
+  InputSchema,
   OverlayHandle,
-  OverlayProviderProps,
-} from "./types.js";
+  OverlayKind,
+  Pending,
+} from "@vlkoss/cue-core";

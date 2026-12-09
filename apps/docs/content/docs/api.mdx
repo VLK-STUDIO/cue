@@ -1,114 +1,140 @@
 ---
 title: API
-description: createCue, createOverlay, context, and the provider.
+description: createCue, kinds, open, the provider, and the catalog.
 ---
 
 ## `createCue(options?)`
 
-`createCue()` creates one isolated overlay environment. Its returned Cue instance is the only place to create overlays and the only provider that can render them.
+Creates one Cue environment. The returned instance is the only place that defines its overlays, and the only provider that renders them.
 
 ```tsx
 const cue = createCue({
-  backdrop: OverlayBackdrop,
-  delay: 300,
-  components: {
-    wrapper: OverlayWrapper,
-    content: OverlayContent,
-    footer: OverlayFooter,
-  },
+  exitMs: 260,
+  scale: { step: 0.04, shift: 16, fade: 0.2 },
+  backdrop: Dim,
 });
 ```
 
-`components` is an application-defined map. Cue does not reserve keys such as `header` or `footer`. The exact map is inferred in every overlay callback.
+`exitMs` is how long an instance stays mounted after it starts closing. Default `260`. The supplied stylesheet uses the same duration for its transitions.
 
-`backdrop` is the environment's shared backdrop. Cue renders it once for the stack. Individual overlays do not render it.
+`scale` shrinks, shifts, and fades each modal behind the front one. Default step `0.04`, default shift `16`, default fade `0.2`. With that fade, the modal directly behind is at four fifths and the sixth is gone. `fade: 0` keeps every modal fully opaque. `false` turns the shrink, the shift, and the fade off. See [Stacking](/docs/stacking).
 
-`delay` is the environment close delay in milliseconds. Default `300`. `close({ delay })` overrides it for one overlay instance.
+`backdrop` is the shared dim. Omit it to use the default from the stylesheet. A definition can replace it or opt out.
 
-The backdrop receives `open` and `close`. `open` stays `true` while any overlay instance that did not opt out is open, then `false` during the last instance's close delay. Call `close` with `{ strategy: "last" }` to close the top open overlay instance or `{ strategy: "all" }` to close every open overlay instance.
-
-For the shadcn Dialog adapter, see [Using Cue with shadcn](/docs/shadcn). For custom backdrops and shared components, see [Customization](/docs/customization).
-
-## `cue.OverlayProvider`
+## `cue.modal`, `cue.dialog`, `cue.popover`
 
 ```tsx
-<cue.OverlayProvider>{children}</cue.OverlayProvider>
+const handle = cue.modal<Payload, Result>(name, render, options?);
 ```
 
-Mount it once, near the root. The provider portals the shared backdrop and every overlay instance to `document.body`. Pass `container` to portal somewhere else.
-
-A second `OverlayProvider` for the same Cue environment renders children only and warns in development. Unmounting the outlet provider dismisses pending `openAsync()` calls as `undefined` and clears the stack.
-
-An overlay instance remains mounted while its close delay runs. The shared backdrop stays mounted for that window when the instance is the last.
-
-## `cue.createOverlay<Props, Result>(render, options?)`
+`name` is required and unique in the environment. A duplicate throws. `render` receives the payload and a context:
 
 ```tsx
-const dialog = cue.createOverlay<{ message: string }, boolean>((props, ctx) => {
-  const components = ctx.components;
-
-  return (
-    <components.wrapper open={ctx.open} onOpenChange={ctx.onOpenChange}>
-      <components.content>{props.message}</components.content>
-    </components.wrapper>
-  );
-});
-```
-
-The callback receives:
-
-```tsx
-type OverlayContext<Components, Result> = {
+type OverlayContext<Result> = {
   open: boolean;
+  close: (result?: Result, reason?: "escape" | "backdrop" | "outside") => void;
+  closeStack: (result?: Result) => void;
   onOpenChange: (isOpen: boolean) => void;
-  close: (options?: { result?: Result; delay?: number }) => void;
-  components: Components;
+  depth?: number;
+  top: boolean;
+  anchor: unknown;
 };
 ```
 
-`props` contains only the object passed to `open()` or `openAsync()`. Do not expect `open`, `close`, or `components` there.
+`open` on the context stays `true` until `close`. The instance stays mounted, with `open` set to `false`, for `exitMs`.
 
-Pass `{ backdrop }` as the second argument to replace the environment dim, or `{ backdrop: false }` to opt out of providing one so a lower overlay instance can keep it:
+`onOpenChange(false)` closes this instance. Wire it to a dialog that reports dismissal.
 
-```tsx
-const popover = cue.createOverlay(() => <Popover />, { backdrop: false });
-```
+`options.backdrop` defaults to the environment dim for a modal, and to no dim for a dialog or a popover. Pass `false` so this instance does not contribute. Pass a component to replace the dim while this instance is the front contributor.
 
-`open()` and `openAsync()` still take application props only.
+`cue.dialog` and `cue.popover` take the same arguments.
 
-### Handle methods
+When you pass `inputSchema`, Cue infers the payload type from the schema's output. You don't need to repeat it as a type argument. Schemas are optional for typed `open` calls and required for `cue.invoke`. See [Agents](/docs/agents) for an example with a typed result.
 
-| Method               | Description                                                                                                                                                                            |
-| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `open(props?)`       | Opens one instance and returns that instance's `close` function. The function accepts the same `{ result, delay }` as `ctx.close`. Props are required when `Props` has a required key. |
-| `openAsync(props?)`  | Opens one instance and returns `Promise<Result \| undefined>`. Dismissal resolves `undefined`.                                                                                         |
-| `closeAll(options?)` | Closes every live instance from this overlay definition. A `result` settles every pending `openAsync()` from that definition.                                                          |
+`options.onDismiss(reason, payload)` may return `false` to refuse Cue's Escape, backdrop, or outside dismissal, including a card's `ctx.close(result, reason)`. It does not prevent a `ctx.close` without a dismissal reason, `closeAll`, `closeStack`, or an abort. Configure the same policy on any dialog library that handles its own dismissal.
 
-Closed instances always unmount after `delay`. There is no `unmount: false` option.
+Set `options.escape` to `"manual"` when the card's library handles Escape. The card must report the dismissal to Cue. This also lets nested portalled menus handle Escape before the surrounding dialog.
 
-### Optional props
-
-An overlay with no props or only optional props accepts a bare call:
+## `handle.open`
 
 ```tsx
-const settings = cue.createOverlay(() => <Dialog />);
-settings.open();
-
-const notice = cue.createOverlay<{ title?: string }>(() => <Dialog />);
-notice.open();
-notice.open({ title: "Hello" });
+const pending = confirmDelete.open({ organizationName: "VLK Studio" });
+const deleted = await pending;
+pending.close(false);
 ```
 
-Required props remain required:
+`open` returns a promise of `Result | undefined`. The promise has `close`. If every payload key is optional, `open()` can be called with no payload.
+
+Pass an `AbortSignal` in the second argument. Aborting resolves `undefined` and closes the instance. An already-aborted signal does not mount it. For the reason as well as the value, await `pending.outcome`:
 
 ```tsx
-const confirm = cue.createOverlay<{ message: string }>(() => <Dialog />);
-confirm.open({ message: "Continue?" });
-// confirm.open(); // TypeScript error
+const pending = confirmDelete.open({ organizationName: "VLK Studio" }, { signal });
+const { value, reason } = await pending.outcome;
 ```
 
-## Shared backdrop behavior
+Reasons are `close`, `escape`, `backdrop`, `outside`, `abort`, `closeAll`, `closeStack`, and `reset`. A dialog that handles dismissal itself can pass a dismissal reason to `ctx.close(result, reason)`. The first close wins.
 
-Cue renders no dim when every open overlay instance opted out, one dim for one overlay instance, and still one dim for a stack. Closing the top overlay instance leaves the dim while a lower instance remains. Closing the last instance sets `open={false}` on the dim and removes it when that instance's close delay ends. `closeAll()` follows the same rule.
+`open(props, { anchor })` places a popover under that element. When a popover omits `anchor`, Cue uses `document.activeElement` at the call. The frame follows the anchor on scroll and on resize.
 
-The dim comes from the top open overlay instance that did not opt out: that overlay definition's replacement, otherwise the environment's.
+This positioning does not flip or avoid viewport collisions. Pass `{ position: "manual" }` on the definition to remove Cue's positioning and outside-press handling. Let the popover library position its content using `ctx.anchor` and report outside dismissal to Cue.
+
+## `ctx.close` and `ctx.closeStack`
+
+`ctx.close(result)` closes this instance. `ctx.closeStack(result)` closes every open instance in the environment. This instance resolves with `result`. The others resolve `undefined`.
+
+```tsx
+<button type="button" onClick={() => ctx.close(false)}>
+  Cancel
+</button>
+<button type="button" onClick={() => ctx.closeStack(true)}>
+  Delete
+</button>
+```
+
+Cancel leaves whatever is behind this overlay. Delete clears the stack.
+
+## Dismissal
+
+Escape closes the front instance, whatever its kind, unless the event was prevented or a card has already closed it. A press on the shared dim closes the front overlay, even if a different overlay supplies the dim. An outside press closes the front popover and does not activate whatever is under it. When multiple Cue environments are mounted in one document, the most recently opened instance receives the event first.
+
+Cue makes lower frames inert while another modal is above them. The card still needs to trap and restore focus, name the overlay, make the page inert, and lock scroll. See [UI SDK](/docs/ui-sdk) for a tested example.
+
+## `handle.closeAll`
+
+Closes every live instance of that definition. Each pending `open` resolves with the value you pass, or `undefined`.
+
+## `cue.Provider`
+
+```tsx
+<cue.Provider>{children}</cue.Provider>
+```
+
+Portals the backdrop and the frames to `document.body`, or to `container`. A second provider for the same environment renders children only and warns in development. Unmounting the provider resolves pending `open` calls as `undefined` and clears the stack.
+
+## `cue.catalog`
+
+```tsx
+cue.catalog();
+```
+
+Returns `{ name, kind, actions, instances, description?, inputSchema? }[]`. `instances` includes overlays that are still exiting. Define a Standard Schema-compatible `inputSchema` to enable validated `await cue.invoke(name, payload)`. Unknown names, absent schemas, and invalid inputs reject. See [Agents](/docs/agents).
+
+`cue.invoke(name, payload, { signal })` returns the same closeable promise shape as `open`. Its `outcome` reports the value and reason. Cancellation and provider unmount settle it even while an async schema is validating; a late validation result cannot open an overlay. Both the promise and its `outcome` reject on validation failure.
+
+## Hot module replacement
+
+Pass the module's Vite hot context to each definition in a hot-reloaded module:
+
+```tsx
+export const editor = cue.modal("editor", renderEditor, { hot: import.meta.hot });
+```
+
+When that module is disposed, Cue removes the definition and its instances immediately and resolves pending calls with reason `reset`. The replacement module can register the same name. Old handles throw if used afterward, so they cannot open the replacement with an outdated payload type. A normal duplicate definition still throws. TypeScript projects may need Vite's `vite/client` types for `import.meta.hot`.
+
+## `@vlkoss/cue/core`
+
+The environment, re-exported from `@vlkoss/cue-core`. A React file can import it from the package it already installed. Another renderer depends on `@vlkoss/cue-core` directly.
+
+```ts
+import { createEnvironment } from "@vlkoss/cue/core";
+```

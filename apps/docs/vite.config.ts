@@ -44,7 +44,7 @@ export default defineConfig({
     dedupe: ["react", "react-dom"],
   },
   optimizeDeps: {
-    include: ["@vlkoss/cue"],
+    exclude: ["@vlkoss/cue", "@vlkoss/cue-core"],
   },
   ssr: {
     noExternal: ["@vlkoss/cue"],
