@@ -53,6 +53,8 @@ npm trust github @vlkoss/cue --file release.yml --repo VLK-STUDIO/cue --env npm 
 
 Skip revocation when no publisher exists. In each package's access settings, you can continue requiring two-factor authentication and disallowing tokens. Trusted publishing supports that setting.
 
+The **Publishing access** radio buttons do not control a trusted publisher's allowed operations. If a release fails with `OIDC permission denied for this action`, inspect the GitHub trusted-publisher entry for the package named in the error. Confirm its repository, workflow, environment, and `npm publish` permission match the table above.
+
 ### Bootstrap a package that does not exist on npm
 
 Trusted publishers attach to existing packages. If `@vlkoss/cue-core` already shows `0.0.0-stage` or a published version on npm, skip this bootstrap and configure its publisher above.
@@ -82,7 +84,7 @@ After the stable version is on npm, reject the bootstrap stage with `npm stage r
 
 The release workflow uses Changesets Action 2.1.2 with Changesets CLI 3.1.0. Its mode selection, version PR, packing, and publishing run in separate jobs. Every job checks out the triggering commit. Only the publish job has `id-token: write`.
 
-Before publishing, the pack job checks format, lint, types, unit tests, browser tests, production builds, and versioning. It packs the unpublished versions using the Changesets publish plan, then downloads and installs those exact tarballs in clean npm and pnpm consumers. The publish job consumes the same artifact, with lifecycle scripts disabled, and publishes packages in the order Changesets calculates from their dependencies.
+Before publishing, the pack job checks format, lint, types, unit tests, browser tests, production builds, and versioning. It uses `pnpm changeset pack` to write the publish plan and unpublished tarballs to a local directory, then installs those tarballs in clean npm and pnpm consumers. Only after inspection passes does it upload that directory. The publish job consumes that artifact, with lifecycle scripts disabled, and publishes packages in the order Changesets calculates from their dependencies.
 
 Run these locally when changing the release tooling:
 
@@ -92,7 +94,7 @@ pnpm test:versioning
 pnpm test:distribution
 ```
 
-The versioning fixture checks package bumps, changelogs, the lockfile, and rejection of pending changesets before publishing. The distribution check also exercises the explicit tarball command used by the workflow. Regular CI additionally packs, uploads, downloads, and inspects Changesets artifacts on GitHub. Both workflows use the built-in GitHub token with Actions read permission for the download, so artifact lookup uses GitHub's REST API.
+The versioning fixture checks package bumps, changelogs, the lockfile, and rejection of pending changesets before publishing. The distribution check also exercises the explicit tarball command used by the workflow. Regular CI runs the same Changesets pack and local inspection commands as the release job. Inspection uses the files already on the runner, avoiding a download immediately after upload.
 
 To retry a release after fixing its code or npm trust settings, start a new **Release** workflow on `main`. There are no package or version inputs. Changesets skips versions already on npm and publishes the remaining versions. A new run also uses the current code; rerunning an old failed job keeps its old commit and saved publish plan.
 

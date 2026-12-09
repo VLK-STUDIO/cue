@@ -32,21 +32,16 @@ assert.match(version, /actions: write/);
 assert.match(version, /gh workflow run ci\.yml --ref "\$RELEASE_BRANCH"/);
 assert.match(ci, /workflow_dispatch:/);
 assert.match(pack, /needs\.select-mode\.outputs\.mode == 'publish'/);
-assert.match(pack, /changesets\/action\/pack@[a-f0-9]{40}/);
-assert.match(
-  pack,
-  /publish-plan-artifact-id: \$\{\{ needs\.select-mode\.outputs\.publish-plan-artifact-id \}\}/,
-);
 assert.match(pack, /pnpm test:versioning/);
-assert.match(pack, /pnpm test:distribution -- "\$TARBALL"/);
-assert.match(pack, /artifact-ids: \$\{\{ steps\.pack\.outputs\.pack-dir-artifact-id \}\}/);
 for (const consumer of [pack, ci]) {
-  assert.match(consumer, /actions: read/);
-  assert.match(consumer, /github-token: \$\{\{ github\.token \}\}/);
-  assert.match(consumer, /changesets\/action\/pack@[a-f0-9]{40}/);
-  assert.match(consumer, /artifact-ids: \$\{\{ steps\.pack\.outputs\.pack-dir-artifact-id \}\}/);
+  assert.match(consumer, /pnpm changeset pack --out-dir "\$RUNNER_TEMP\/npm-release"/);
   assert.match(consumer, /pnpm test:distribution -- "\$TARBALL"/);
+  assert.equal(consumer.includes("actions/download-artifact"), false);
 }
+assert.match(pack, /pack-dir-artifact-id: \$\{\{ steps\.upload\.outputs\.artifact-id \}\}/);
+assert.match(pack, /actions\/upload-artifact@[a-f0-9]{40}/);
+assert.match(pack, /path: \$\{\{ runner\.temp \}\}\/npm-release/);
+assert.ok(pack.indexOf("Inspect release tarballs") < pack.indexOf("Upload checked release"));
 assert.match(publish, /needs: pack/);
 assert.match(publish, /environment: npm/);
 assert.match(publish, /id-token: write/);

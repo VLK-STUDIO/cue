@@ -24,7 +24,6 @@ jobs:
     timeout-minutes: 10
     outputs:
       mode: ${{ steps.select-mode.outputs.mode }}
-      publish-plan-artifact-id: ${{ steps.select-mode.outputs.publish-plan-artifact-id }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
@@ -84,11 +83,8 @@ jobs:
     needs: select-mode
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    permissions:
-      contents: read
-      actions: read
     outputs:
-      pack-dir-artifact-id: ${{ steps.pack.outputs.pack-dir-artifact-id }}
+      pack-dir-artifact-id: ${{ steps.upload.outputs.artifact-id }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
@@ -129,17 +125,7 @@ jobs:
         run: pnpm --filter docs exec playwright test --config playwright.production.config.ts
       - run: pnpm test:versioning
       - name: Pack unpublished versions
-        id: pack
-        uses: changesets/action/pack@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
-        with:
-          publish-plan-artifact-id: ${{ needs.select-mode.outputs.publish-plan-artifact-id }}
-      - name: Download packed release for inspection
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
-        with:
-          github-token: ${{ github.token }}
-          artifact-ids: ${{ steps.pack.outputs.pack-dir-artifact-id }}
-          path: ${{ runner.temp }}/npm-release
-          merge-multiple: true
+        run: pnpm changeset pack --out-dir "$RUNNER_TEMP/npm-release"
       - name: Inspect release tarballs
         run: |
           test -f "$RUNNER_TEMP/npm-release/publish-plan.json"
@@ -147,6 +133,14 @@ jobs:
           for TARBALL in "$RUNNER_TEMP/npm-release/packages/"*.tgz; do
             pnpm test:distribution -- "$TARBALL"
           done
+      - name: Upload checked release
+        id: upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: npm-release
+          path: ${{ runner.temp }}/npm-release
+          if-no-files-found: error
+          retention-days: 3
 
   publish:
     needs: pack
