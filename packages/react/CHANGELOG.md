@@ -13,7 +13,7 @@
 ### Patch Changes
 
 - Updated dependencies [[`9d912b7`](https://github.com/VLK-STUDIO/cue/commit/9d912b740686c6a700626634f5c8cafa69d9e3b5)]:
-  - @vlkoss/cue-core@2.1.0
+  - @vlkoss/cue-core@2.0.0
 
 ## 1.1.1
 
