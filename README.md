@@ -14,6 +14,8 @@ Import the sheet once. It positions the stack, fades the backdrop, and runs the 
 @import "@vlkoss/cue/styles.css";
 ```
 
+Cue leaves the card's appearance to your app. Copy the [UI SDK starter styles](https://cue.vlkstudio.com/docs/ui-sdk#starter-styles) for an opaque dialog card and buttons.
+
 ## Create a Cue
 
 ```tsx
@@ -64,7 +66,7 @@ export const confirmDelete = cue.modal<{ organizationName: string }, boolean>(
           );
       }}
     >
-      <DialogContent inline keepMounted>
+      <DialogContent inline keepMounted className="cue-sheet">
         <DialogTitle>Delete {props.organizationName}?</DialogTitle>
         <button type="button" onClick={() => ctx.close(false)}>
           Cancel

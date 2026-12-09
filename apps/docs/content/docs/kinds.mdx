@@ -5,6 +5,8 @@ description: Modals join the stack, dialogs float, popovers anchor to an element
 
 `createCue()` installs all three. Each definition picks one kind. The frame positions the overlay. The card you render inside it owns focus and its accessible name.
 
+The dialogs below use UI SDK and the [starter styles](/docs/ui-sdk#starter-styles). Install both packages and import Cue's stylesheet as shown in [getting started](/docs).
+
 <Demo>
   <DemoPreview>
     <KindsDemo />
@@ -32,7 +34,7 @@ export const settings = cue.modal(
           );
       }}
     >
-      <DialogContent inline keepMounted>
+      <DialogContent inline keepMounted className="cue-sheet">
         <DialogTitle>Settings</DialogTitle>
         <button type="button" onClick={() => ctx.close()}>
           Close
@@ -53,7 +55,7 @@ export const note = cue.dialog(
         if (!open) ctx.close(undefined, details.reason === "escape-key" ? "escape" : undefined);
       }}
     >
-      <DialogContent inline keepMounted>
+      <DialogContent inline keepMounted className="cue-sheet">
         <DialogTitle>Note</DialogTitle>
         <p>The page behind this dialog still takes input.</p>
         <button type="button" onClick={() => ctx.close()}>
@@ -66,7 +68,7 @@ export const note = cue.dialog(
 );
 
 export const menu = cue.popover<{}, "rename" | "archive">("menu", (_props, ctx) => (
-  <div role="group" aria-label="Project actions">
+  <div className="cue-sheet" role="group" aria-label="Project actions">
     <button type="button" onClick={() => ctx.close("rename")}>
       Rename
     </button>
@@ -111,7 +113,10 @@ const help = cue.popover(
           );
       }}
     >
-      <PopoverContent anchor={ctx.anchor instanceof Element ? ctx.anchor : null}>
+      <PopoverContent
+        anchor={ctx.anchor instanceof Element ? ctx.anchor : null}
+        className="cue-sheet"
+      >
         <PopoverTitle>Help</PopoverTitle>
         <button onClick={() => ctx.close()}>Done</button>
       </PopoverContent>

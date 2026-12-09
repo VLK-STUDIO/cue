@@ -8,7 +8,7 @@ Create one Cue environment, mount its provider, and open overlays from that inst
 ## Install
 
 ```npm
-npm i @vlkoss/cue
+npm i @vlkoss/cue @ui-sdk/react
 ```
 
 Import the sheet once. It positions the stack, fades the backdrop, and runs the enter and exit motion. Your own CSS styles the card. Focus, the accessible name, and scroll locking stay on that card.
@@ -16,6 +16,8 @@ Import the sheet once. It positions the stack, fades the backdrop, and runs the 
 ```css
 @import "@vlkoss/cue/styles.css";
 ```
+
+The examples use UI SDK for accessible dialogs. For card and button styles to copy into your app, see the [UI SDK starter](/docs/ui-sdk#starter-styles).
 
 ## Create a Cue
 
@@ -69,14 +71,16 @@ export const confirmDelete = cue.modal<{ organizationName: string }, boolean>(
           );
       }}
     >
-      <DialogContent inline keepMounted>
+      <DialogContent inline keepMounted className="cue-sheet">
         <DialogTitle>Delete {props.organizationName}?</DialogTitle>
-        <button type="button" onClick={() => ctx.close(false)}>
-          Cancel
-        </button>
-        <button type="button" onClick={() => ctx.close(true)}>
-          Delete
-        </button>
+        <div className="cue-actions">
+          <button type="button" onClick={() => ctx.close(false)}>
+            Cancel
+          </button>
+          <button type="button" onClick={() => ctx.close(true)}>
+            Delete
+          </button>
+        </div>
       </DialogContent>
     </Dialog>
   ),

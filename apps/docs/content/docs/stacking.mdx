@@ -11,25 +11,54 @@ Modals in one Cue environment share a stack and one backdrop. The front modal st
   </DemoPreview>
 
 ```tsx
-export const stackLayer = cue.modal<{ level: number }>("stack-layer", (props, ctx) => (
-  <>
-    <h2>Level {props.level}</h2>
-    <p>The modals behind this one scale down.</p>
-    <button type="button" onClick={() => ctx.closeStack()}>
-      Close all
-    </button>
-    <button type="button" onClick={() => stackLayer.open({ level: props.level + 1 })}>
-      Open another
-    </button>
-  </>
-));
+import { Dialog, DialogContent, DialogTitle } from "@ui-sdk/react/dialog";
+import { cue } from "./cue";
 
-stackLayer.open({ level: 1 });
+export const stackLayer = cue.modal<{ level: number }>(
+  "stack-layer",
+  (props, ctx) => (
+    <Dialog
+      open={ctx.open}
+      modal={ctx.depth === 0}
+      closeOnOutsidePress
+      onOpenChange={(open, details) => {
+        if (!open)
+          ctx.close(
+            undefined,
+            details.reason === "escape-key"
+              ? "escape"
+              : details.reason === "outside-press"
+                ? "backdrop"
+                : undefined,
+          );
+      }}
+    >
+      <DialogContent inline keepMounted className="cue-sheet">
+        <DialogTitle>Level {props.level}</DialogTitle>
+        <p>The modals behind this one scale down.</p>
+        <div className="cue-actions">
+          <button type="button" onClick={() => ctx.closeStack()}>
+            Close all
+          </button>
+          <button type="button" onClick={() => stackLayer.open({ level: props.level + 1 })}>
+            Open another
+          </button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  ),
+  { escape: "manual" },
+);
+
+// Call from a button or another event handler.
+void stackLayer.open({ level: 1 });
 ```
 
 </Demo>
 
 Open a modal, then Open another. Each press adds a level on the same definition. The new card rises in, and the ones behind scale down and fade. Close all clears the stack. Escape peels off only the front one. The backdrop stays one dim for the whole stack.
+
+The snippet uses UI SDK and the [starter styles](/docs/ui-sdk#starter-styles). Install both packages and import Cue's stylesheet as shown in [getting started](/docs).
 
 `ctx.depth` is `0` on the front modal and increases behind it. The frame already applies the motion, so most overlays never read it.
 
