@@ -112,8 +112,8 @@ Buttons call `ctx.close(result)` themselves. Escape and an outside press go thro
 
 The registry item installs the client module, including `CueProvider`:
 
-```npm
-npx shadcn@latest add https://cue.vlkstudio.com/r/cue.json
+```sh
+pnpm dlx shadcn@latest add https://cue.vlkstudio.com/r/cue.json
 ```
 
 It does not install a dialog. The generated `DialogContent` portals to `document.body` and renders its own overlay. Use that component for dialogs that are not in the stack. A Cue overlay uses `BaseCueDialog` above, so the card stays in the frame and Cue keeps the one dim.

@@ -5,7 +5,7 @@ description: Integrate @vlkoss/cue in a React app. Use when installing Cue, defi
 
 # Cue
 
-Cue 2 is the npm package `@vlkoss/cue`. Install `@vlkoss/cue@2`. Import `@vlkoss/cue/styles.css` once. The sheet positions the stack, draws one backdrop, and runs the motion.
+Cue is the React package `@vlkoss/cue`. Install it with `pnpm add @vlkoss/cue`. Import `@vlkoss/cue/styles.css` once. The sheet positions the stack, draws one backdrop, and runs the motion.
 
 Docs: https://cue.vlkstudio.com/docs
 

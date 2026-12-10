@@ -85,7 +85,7 @@ That applies pending changesets and refreshes the lockfile. It does not publish.
 
 Single source of truth: `registry.json` plus the files under `registry/`. The Cue registry item installs a client module that calls `createCue()`. That powers:
 
-- GitHub installs: `npx shadcn@latest add VLK-STUDIO/cue/cue`
+- GitHub installs: `pnpm dlx shadcn@latest add VLK-STUDIO/cue/cue`
 - Hosted installs after docs build: `https://cue.vlkstudio.com/r/cue.json`
 
 `apps/docs/public/r` is **generated** by `pnpm registry:build` (inlined item JSON for the CLI). It is gitignored. Docs `dev` and `build` both regenerate it so the site never serves a stale hand-copied catalog.

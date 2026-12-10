@@ -209,7 +209,7 @@ export function HomeHero({ snippet }: { snippet: { application: string; agent: s
   async function copy(kind: "install" | "prompt") {
     const text =
       kind === "install"
-        ? "npm i @vlkoss/cue@2"
+        ? "pnpm add @vlkoss/cue"
         : `On ${window.location.href}, use your browser tools to call window.cueDemo.catalog(), then call window.cueDemo.invoke("edit-project", { name: ${JSON.stringify(project.name)} }). Do not await the invoke call in the browser evaluation because it waits for a human decision. Leave the editor open for me.`;
     try {
       await navigator.clipboard.writeText(text);
@@ -248,7 +248,7 @@ export function HomeHero({ snippet }: { snippet: { application: string; agent: s
           <h2 id="cue-install-heading">Installation</h2>
           <div className="cue-home-install">
             <code>
-              <span>npm</span> i <span>@vlkoss/cue@2</span>
+              <span>pnpm</span> add <span>@vlkoss/cue</span>
             </code>
             <button
               type="button"

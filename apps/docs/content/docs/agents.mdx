@@ -36,10 +36,10 @@ The schema infers the renderer's payload and the argument to `open`. The result 
 
 Validation does not grant permission. An application bridge must decide which callers can discover and invoke each overlay, and enforce authorization before calling `invoke`. Avoid exposing the whole catalog to untrusted callers by default.
 
-[One definition](/docs/project) opens the same editor from a button, a command, and `invoke`. Install the [Cue skill](https://github.com/VLK-STUDIO/cue/blob/main/skills/cue/SKILL.md) to help a coding agent integrate Cue:
+[One definition](/docs/project) opens the same editor from a button, a command, and `invoke`. Install the [Cue skill from skills.sh](https://skills.sh/vlk-studio/cue/cue) to help a coding agent integrate Cue:
 
 ```sh
-npx skills add VLK-STUDIO/cue
+pnpm dlx skills add VLK-STUDIO/cue
 ```
 
 The skill covers the provider export, the missing focus trap, and dismissal. [`/llms.txt`](/llms.txt) carries the same facts.

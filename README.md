@@ -5,7 +5,7 @@ Define an overlay once and open it from anywhere in a React app. This repository
 ## Install
 
 ```sh
-npm i @vlkoss/cue@2
+pnpm add @vlkoss/cue
 ```
 
 Import the sheet once. It positions the stack, fades the backdrop, and runs the enter and exit motion.

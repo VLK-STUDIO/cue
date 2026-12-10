@@ -7,7 +7,7 @@ Framework-agnostic overlay environment. One stack, three kinds, and the shared b
 ## Install
 
 ```sh
-npm i @vlkoss/cue-core
+pnpm add @vlkoss/cue-core
 ```
 
 ```ts

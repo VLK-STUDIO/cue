@@ -16,7 +16,7 @@ Cue is the npm package \`${packageName}\`. Use it when a React app needs program
 
 ## Key facts
 - Package: ${packageName}
-- Version: 2. Install with \`npm i ${packageName}@2\`
+- Install with \`pnpm add ${packageName}\`
 - License: MIT
 - Runtime: React 18+
 - Language: TypeScript

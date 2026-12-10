@@ -5,7 +5,7 @@ Cue 2. Define an overlay once and open it from anywhere in a React app.
 ## Install
 
 ```sh
-npm i @vlkoss/cue@2
+pnpm add @vlkoss/cue
 ```
 
 ```tsx
