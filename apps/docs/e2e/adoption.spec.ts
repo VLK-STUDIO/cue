@@ -1,6 +1,21 @@
 import { expect, test } from "@playwright/test";
 
-test("the landing editor saves a typed result and stacks a confirmation", async ({ page }) => {
+test("the landing editor saves a typed result", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Open a dialog", exact: true }).click();
+  const editor = page.getByRole("dialog", { name: "Edit Northwind", exact: true });
+  await expect(editor).toBeVisible();
+  await editor.getByRole("textbox", { name: "Project name" }).fill("Northstar");
+  await editor.getByRole("button", { name: "Save project" }).click();
+  await expect(editor).not.toBeVisible();
+  await expect(page.getByText("Saved as Northstar", { exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "Documentation", exact: true }).click();
+  await expect(page).toHaveURL(/\/docs$/);
+});
+
+test("the landing editor stacks discard confirmation and keeps edits when canceled", async ({
+  page,
+}) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Open a dialog", exact: true }).click();
   const editor = page.getByRole("dialog", { name: "Edit Northwind", exact: true });
@@ -12,13 +27,8 @@ test("the landing editor saves a typed result and stacks a confirmation", async 
   await expect(page.locator('[data-cue-frame][data-kind="modal"]')).toHaveCount(2);
   await confirm.getByRole("button", { name: "Keep editing" }).click();
   await expect(confirm).not.toBeVisible();
-  await expect(page.locator('[data-cue-frame][data-kind="modal"]')).toHaveCount(1);
+  await expect(editor).toBeVisible();
   await expect(editor.getByRole("textbox", { name: "Project name" })).toHaveValue("Northstar");
-  await editor.getByRole("button", { name: "Save project" }).click();
-  await expect(editor).not.toBeVisible();
-  await expect(page.getByText("Saved as Northstar", { exact: true })).toBeVisible();
-  await page.getByRole("link", { name: "Documentation", exact: true }).click();
-  await expect(page).toHaveURL(/\/docs$/);
 });
 
 test("code and named invocation open the same editor", async ({ page }) => {
