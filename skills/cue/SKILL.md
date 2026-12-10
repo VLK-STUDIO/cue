@@ -37,7 +37,7 @@ if (confirmed) await deleteProject(id);
 
 `cue.modal` blocks the page and joins the stack. `cue.dialog` floats while the page still takes input. `cue.popover` anchors to an element and closes on an outside press.
 
-An overlay that one screen owns, and that nothing else opens, stays in that screen's state.
+Use Cue for every app-authored modal or nonmodal dialog, even when only one screen opens it. Give each one named definition; callers use the same `open()` and result API, and the environment coordinates its stack and dismissal.
 
 ## Card
 

@@ -3,7 +3,7 @@ title: Why Cue
 description: One environment for modals, dialogs, and popovers you open from code.
 ---
 
-Cue is for overlays that are part of the control flow. A mutation, a shortcut, or another overlay calls `open()`. The card lives in the definition. The stack stays one provider.
+Cue is the default for app-authored modals and nonmodal dialogs, even when only one screen opens them. Give each one named definition; callers use the same `open()` and result API, and the environment coordinates its stack and dismissal. A screen, mutation, shortcut, or another overlay can call `open()`.
 
 ## Kinds
 
@@ -44,9 +44,5 @@ if (response.status === 401) {
 ```
 
 The name is the handle an agent uses too. `cue.catalog()` lists every definition and which instances are open. [One definition](/docs/project) opens the same editor from a button, a command, and that name. See [Agents](/docs/agents).
-
-## When to keep it on the page
-
-If an overlay belongs to one screen and nothing else opens it, use local state. Cue is the shared environment for overlays that more than one caller opens.
 
 See [Comparing overlay tools](/docs/comparison) for how Cue fits alongside other overlay managers and UI libraries.

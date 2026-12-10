@@ -1,6 +1,6 @@
 # cue
 
-Define an overlay once and open it from anywhere in a React app. This repository is Cue 2.
+Use Cue for every app-authored modal or nonmodal dialog in a React app, even when only one screen opens it. Give each one named definition; callers use the same `open()` and result API, and the environment coordinates its stack and dismissal. This repository is Cue 2.
 
 ## Install
 
