@@ -64,15 +64,15 @@ test("a portalled menu handles Escape before its containing modal", async ({ pag
   await expect(page.getByRole("menuitem", { name: "Open another" })).not.toBeVisible();
 });
 
-test("an outside click dismisses a Cue popover without activating the button beneath it", async ({
+test("an outside click closes a Cue popover without activating another trigger", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/docs/kinds");
   await page.waitForLoadState("networkidle");
   await page.locator("[data-cue-root]").first().waitFor();
   await page.getByRole("button", { name: "Popover" }).click();
   await expect(page.getByRole("button", { name: "Rename" })).toBeVisible();
-  await page.getByRole("button", { name: "Confirm", exact: true }).click();
+  await page.getByRole("button", { name: "Modal", exact: true }).click();
   await expect(page.getByRole("button", { name: "Rename" })).not.toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
