@@ -12,6 +12,7 @@ test("the landing editor saves a typed result and stacks a confirmation", async 
   await expect(page.locator('[data-cue-frame][data-kind="modal"]')).toHaveCount(2);
   await confirm.getByRole("button", { name: "Keep editing" }).click();
   await expect(confirm).not.toBeVisible();
+  await expect(page.locator('[data-cue-frame][data-kind="modal"]')).toHaveCount(1);
   await expect(editor.getByRole("textbox", { name: "Project name" })).toHaveValue("Northstar");
   await editor.getByRole("button", { name: "Save project" }).click();
   await expect(editor).not.toBeVisible();
