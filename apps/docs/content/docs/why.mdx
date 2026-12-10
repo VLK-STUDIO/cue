@@ -19,21 +19,18 @@ A **popover** anchors to an element and closes on an outside press.
 // dialogs.tsx
 import { cue } from "./cue";
 
-export const confirmDelete = cue.modal<{ id: string }, boolean>(
-  "confirm-delete",
-  ({ id }, ctx) => (
-    <>
-      <h2>Delete project?</h2>
-      <p>Project {id} will be deleted.</p>
-      <button type="button" onClick={() => ctx.close(false)}>
-        Cancel
-      </button>
-      <button type="button" onClick={() => ctx.close(true)}>
-        Delete
-      </button>
-    </>
-  ),
-);
+export const confirmDelete = cue.modal<{ id: string }, boolean>("confirm-delete", ({ id }, ctx) => (
+  <>
+    <h2>Delete project?</h2>
+    <p>Project {id} will be deleted.</p>
+    <button type="button" onClick={() => ctx.close(false)}>
+      Cancel
+    </button>
+    <button type="button" onClick={() => ctx.close(true)}>
+      Delete
+    </button>
+  </>
+));
 
 export const note = cue.dialog("note", (_props, ctx) => <p>Still using the page.</p>);
 
