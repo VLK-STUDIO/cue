@@ -1,5 +1,11 @@
 # @vlkoss/cue
 
+## 2.0.1
+
+### Patch Changes
+
+- [#20](https://github.com/VLK-STUDIO/cue/pull/20) [`dc1509c`](https://github.com/VLK-STUDIO/cue/commit/dc1509cde999b0b8361287f7fd6c1c385ceb623b) Thanks [@mauroerta](https://github.com/mauroerta)! - Update the published README to describe named Cue handles for app-authored dialogs.
+
 ## 2.0.0
 
 ### Major Changes
