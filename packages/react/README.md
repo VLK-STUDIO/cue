@@ -1,6 +1,6 @@
 # @vlkoss/cue
 
-Cue 2. Use it for every app-authored modal or nonmodal dialog in a React app, even when only one screen opens it. Give each one named definition; callers use the same `open()` and result API, and the environment coordinates its stack and dismissal.
+Cue 2. Define every app-authored modal or nonmodal dialog as a named handle. Any client module can import it and call `open()` to get that instance's result; the Cue provider renders the card and coordinates the stack and dismissal.
 
 ## Install
 
@@ -8,11 +8,15 @@ Cue 2. Use it for every app-authored modal or nonmodal dialog in a React app, ev
 pnpm add @vlkoss/cue
 ```
 
-```tsx
-const confirmed = await confirmDelete.open({ id });
+```ts
+import { confirmDelete } from "./dialogs";
 
-if (confirmed) {
-  await deleteProject(id);
+export async function requestOrganizationDeletion(organizationName: string) {
+  const confirmed = await confirmDelete.open({ organizationName });
+
+  if (confirmed) {
+    await deleteOrganization(organizationName);
+  }
 }
 ```
 
@@ -45,13 +49,14 @@ Mount `CueProvider` once. A Next.js server layout sees `cue.Provider` as `undefi
 <CueProvider>{children}</CueProvider>
 ```
 
-Define an overlay from that instance. The render function receives the payload, then the instance context.
+Define an overlay in a client module and export its handle. The render function receives the payload, then the instance context.
 This example uses `@ui-sdk/react`, which you install separately. The [UI SDK adapter](https://cue.vlkstudio.com/docs/ui-sdk#adapter) is the same wiring in one component. [Base UI and shadcn](https://cue.vlkstudio.com/docs/base-ui) have their own.
 
 ```tsx
+// dialogs.tsx
 import { Dialog, DialogContent, DialogTitle } from "@ui-sdk/react/dialog";
 
-const confirmDelete = cue.modal<{ organizationName: string }, boolean>(
+export const confirmDelete = cue.modal<{ organizationName: string }, boolean>(
   "confirm-delete",
   (props, ctx) => (
     <Dialog

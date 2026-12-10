@@ -1,6 +1,6 @@
 # cue
 
-Use Cue for every app-authored modal or nonmodal dialog in a React app, even when only one screen opens it. Give each one named definition; callers use the same `open()` and result API, and the environment coordinates its stack and dismissal. This repository is Cue 2.
+Define every app-authored modal or nonmodal dialog as a named Cue handle. Any client module can import that handle, call `open()`, and await the result; the Cue provider renders the card and coordinates the stack and dismissal. This repository is Cue 2.
 
 ## Install
 
@@ -42,9 +42,10 @@ export function App() {
 }
 ```
 
-Define a modal from the same instance. The name is how callers and agents refer to it.
+Define a modal in an exported client module. The name is how callers and agents refer to it.
 
 ```tsx
+// dialogs.tsx
 import { cue } from "./components/cue";
 import { Dialog, DialogContent, DialogTitle } from "@ui-sdk/react/dialog";
 
@@ -84,10 +85,12 @@ export const confirmDelete = cue.modal<{ organizationName: string }, boolean>(
 
 The example uses `@ui-sdk/react` for the dialog. Install it separately. Copy the [UI SDK adapter](https://cue.vlkstudio.com/docs/ui-sdk#adapter) so this wiring lives in one file. Base UI and shadcn use the [other adapter](https://cue.vlkstudio.com/docs/base-ui).
 
-Open it from event handlers, effects, or other client code:
+Call it from client-side app logic, including event and auth handlers:
 
-```tsx
-const deleted = await confirmDelete.open({ organizationName: "VLK Studio" });
+```ts
+import { confirmDelete } from "./dialogs";
+
+const confirmed = await confirmDelete.open({ organizationName: "VLK Studio" });
 ```
 
 `open` returns a promise of the result. Dismissal resolves `undefined`. `cue.dialog` and `cue.popover` take the same shape. Stacked modals share one backdrop. The one behind the front scales down and, with the default `fade` of `0.2`, sits at four fifths opacity. The sixth is gone. The frame positions that stack. The card you render owns focus, its accessible name, and scroll locking.
