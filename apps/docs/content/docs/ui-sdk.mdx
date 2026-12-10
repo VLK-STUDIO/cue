@@ -70,6 +70,7 @@ Pass `modal={false}` for a `cue.dialog`. Pair the component with `{ escape: "man
   </DemoPreview>
 
 ```tsx
+// dialogs/share-project.tsx
 import {
   Dialog,
   DialogClose,
@@ -121,15 +122,22 @@ The example returns a choice; it does not copy a link. Perform the clipboard act
 
 Cue makes lower frames inert, and `ctx.depth` gives the front modal the active focus trap. `escape: "manual"` lets UI SDK handle Escape, including Escape in portalled child menus. Configure both UI SDK's `dismissible` and Cue's `onDismiss` when a form must refuse dismissal. UI SDK handles outside dismissal while its modal isolation is active, so a custom Cue backdrop cannot handle that press itself. This example is tested with stacked dialogs, focus restoration, outside presses, and a portalled UI SDK menu in Chromium.
 
-## The same dialog with Cue or a UI SDK controller
+## Open the definition from app logic
 
-The Cue example above defines `shareProject` once. Any caller can open it and await the boolean result:
+Callers import `shareProject` and invoke it from client-side app logic. Cue renders the UI SDK card through its provider and returns the result to the caller:
 
-```tsx
-const copied = await shareProject.open({ project: "Roadmap" });
+```ts
+import { shareProject } from "./dialogs/share-project";
+
+export async function copyProjectLink() {
+  const copied = await shareProject.open({ project: "Roadmap" });
+  if (copied) await copyLink("Roadmap");
+}
 ```
 
-With a UI SDK controller, keep the controller with a mounted `Dialog` and pass the project as its payload:
+## Cue definition and UI SDK controller
+
+UI SDK's `createDialogController` ties a caller to a mounted `Dialog`. The example documents that API for comparison and existing integrations. In the Cue pattern above, app logic imports `shareProject`; UI SDK still renders the card inside Cue.
 
 ```tsx
 "use client";
@@ -154,9 +162,7 @@ export function ShareProjectButton({
   project: string;
   onCopyLink: () => void;
 }) {
-  const [share] = useState(() =>
-    createDialogController<SharePayload, boolean>(),
-  );
+  const [share] = useState(() => createDialogController<SharePayload, boolean>());
 
   async function openShare() {
     const { returnValue } = await share.open({ payload: { project } });
@@ -174,9 +180,7 @@ export function ShareProjectButton({
           {(state) => (
             <>
               <DialogTitle>Share {state.payload?.project}</DialogTitle>
-              <DialogDescription>
-                Anyone with the link can view this project.
-              </DialogDescription>
+              <DialogDescription>Anyone with the link can view this project.</DialogDescription>
               <div className="cue-actions">
                 <DialogClose value={false}>Cancel</DialogClose>
                 <DialogClose value={true}>Copy link</DialogClose>
@@ -190,14 +194,14 @@ export function ShareProjectButton({
 }
 ```
 
-| | Cue | UI SDK controller |
-| --- | --- | --- |
-| Where the dialog lives | A named definition in a Cue environment | A mounted `Dialog` connected to the controller |
-| Open it | `shareProject.open({ project })` | `share.open({ payload: { project } })` |
-| Awaited result | `boolean` | `{ reason, returnValue }`; check `returnValue === true` |
-| Stack and backdrop | Cue coordinates the shared stack and dim | UI SDK coordinates its dialog tree and backdrop |
+|                        | Cue definition                                                  | UI SDK controller                                             |
+| ---------------------- | --------------------------------------------------------------- | ------------------------------------------------------------- |
+| Where the dialog lives | A named definition in the Cue environment                       | A mounted `Dialog` connected to the controller                |
+| Open it                | Import `shareProject` and call `shareProject.open({ project })` | Call `share.open({ payload: { project } })` on the controller |
+| Awaited result         | `boolean`                                                       | `{ reason, returnValue }`; check `returnValue === true`       |
+| Stack and backdrop     | Cue coordinates the shared stack and dim                        | UI SDK coordinates its dialog tree and backdrop               |
 
-`createDialogController` opens a mounted UI SDK `Dialog`. Cue lets callers open named overlay definitions and coordinates the shared stack and backdrop.
+For app-authored dialogs, keep the Cue definition as the app-facing handle. The UI SDK dialog remains the card inside that definition, as in the adapter above.
 
 ## Starter styles
 

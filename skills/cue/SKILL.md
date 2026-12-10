@@ -30,14 +30,16 @@ Done when the server layout's JSX uses the `CueProvider` binding.
 
 Give every overlay a name. `open` returns a promise. Dismissal, Escape, and `close()` with no value resolve `undefined`.
 
-```tsx
+```ts
+import { confirmDelete } from "./dialogs";
+
 const confirmed = await confirmDelete.open({ id });
 if (confirmed) await deleteProject(id);
 ```
 
 `cue.modal` blocks the page and joins the stack. `cue.dialog` floats while the page still takes input. `cue.popover` anchors to an element and closes on an outside press.
 
-An overlay that one screen owns, and that nothing else opens, stays in that screen's state.
+Define every app-authored modal or nonmodal dialog in Cue. Export its named handle from a client module and import it wherever app logic needs to open it. Each `open()` returns a promise for that invocation's result; the Cue provider renders the definition and coordinates the stack and dismissal.
 
 ## Card
 

@@ -3,7 +3,7 @@ title: Comparing overlay tools
 description: Where Cue fits alongside overlay managers and UI libraries.
 ---
 
-Cue is useful when several parts of an app open reusable overlays and you want one stack, backdrop, and result API. The other tools solve related problems, and some are designed to work together.
+Use Cue to define and open every app-authored modal or nonmodal dialog. Export its named handle from a client module and import it wherever app logic needs a user decision. A caller invokes `open()` and gets that instance's result, while Cue's provider renders it and coordinates the shared stack and backdrop. UI SDK and Base UI can supply the card inside the Cue definition.
 
 | Capability                         | Cue 2                                                       | overlay-kit                      | NiceModal                     | UI SDK                                                 | Base UI                                                        |
 | ---------------------------------- | ----------------------------------------------------------- | -------------------------------- | ----------------------------- | ------------------------------------------------------ | -------------------------------------------------------------- |
@@ -18,10 +18,8 @@ Cue is useful when several parts of an app open reusable overlays and you want o
 
 Cue's stack works across its own independent definitions. UI SDK and Base UI also coordinate nested dialogs; their styling hooks can produce a stacked appearance. Cue's default popover placement is intentionally limited, so use a positioning library when the popup needs collision handling.
 
-With Cue, a definition can be opened from several places or opened more than once. Each opening has its own result, while the environment coordinates the stack and backdrop. An optional schema also lets an application validate an invocation by name.
+The imported handle separates app logic from the rendered card. Each call returns a promise for its own result, while Cue's provider owns the rendered instance. An optional schema also lets an application validate an invocation by name.
 
-For a few dialogs in an app already using UI SDK or Base UI, their controllers or handles may be enough. Cue adds a shared environment when callers need reusable definitions, awaitable results, and consistent stack presentation across overlays. Cue can use either library for the card. An integration still needs to agree on focus and dismissal. See [UI SDK](/docs/ui-sdk) and [Base UI](/docs/base-ui).
-
-UI SDK and Base UI are where a card gets its behavior. Cue is where the app calls that card. An agent building a screen uses the UI library. An agent opening a screen the app already defined uses the name in `cue.catalog()`.
+UI SDK and Base UI supply the card and its focus behavior. Render that card inside the Cue definition; Cue owns the app-level opening, shared stack, and backdrop. The adapter coordinates focus and dismissal between the libraries. See [UI SDK](/docs/ui-sdk) and [Base UI](/docs/base-ui). An agent can open a defined dialog by name through `cue.catalog()`.
 
 Comparison based on Cue's current API (`@vlkoss/cue`) and the documented APIs of [overlay-kit](https://github.com/toss/overlay-kit), [NiceModal](https://github.com/eBay/nice-modal-react), [UI SDK dialogs](https://ui-sdk.dev/docs/react/components/dialog) and [popovers](https://ui-sdk.dev/docs/react/components/popover), and [Base UI dialogs](https://base-ui.com/react/components/dialog) and [popovers](https://base-ui.com/react/components/popover).
