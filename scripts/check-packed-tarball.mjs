@@ -62,6 +62,10 @@ try {
   if (manifest.name === "@vlkoss/cue") {
     const core = readPackage("packages/core/package.json");
     assert.equal(manifest.dependencies["@vlkoss/cue-core"], core.version);
+    assert.equal(manifest.exports["./vite"].import, "./dist/vite.js");
+    assert.equal(manifest.exports["./vite"].types, "./dist/vite.d.ts");
+    assert.ok(files.includes("package/dist/vite.js"));
+    assert.ok(files.includes("package/dist/vite.d.ts"));
     assert.equal(manifest.exports["./styles.css"], "./styles.css");
     assert.equal(manifest.exports["./core"].import, "./dist/core.js");
     assert.equal(manifest.exports["./core"].types, "./dist/core.d.ts");
