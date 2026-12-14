@@ -121,6 +121,18 @@ const cue = createCue({
 
 Unmounting the provider resolves pending `open` calls as `undefined` and clears the stack. Each `createCue()` call has its own definitions and its own stack.
 
+### Vite hot updates
+
+Pass the hot context and module URL when defining an overlay in development.
+
+```tsx
+const editor = cue.modal("editor", renderEditor, {
+  ...(import.meta.hot ? { hot: import.meta.hot, moduleUrl: import.meta.url } : {}),
+});
+```
+
+If Vite evaluates the same source again with a different query or fragment, Cue reuses the handle and keeps open instances intact. Replacing the module disposes its definitions and settles pending calls with the reason `reset`. Duplicate names in one evaluation or across different source files still throw.
+
 ## License
 
 [MIT](./LICENSE)
