@@ -109,6 +109,8 @@ export type ProviderProps = {
   container?: Element | DocumentFragment;
 };
 
+type HotModule = { dispose(callback: () => void): void };
+
 type DefineOptions<P extends object> = {
   /** Modal instances contribute the shared backdrop unless this is `false` or another component. */
   backdrop?: CueBackdrop | false;
@@ -120,11 +122,39 @@ type DefineOptions<P extends object> = {
   /** Let the rendered overlay handle Escape. */
   escape?: "manual";
   /** Dispose this definition when its module is replaced by a hot update. */
-  hot?: { dispose(callback: () => void): void };
+  hot?: HotModule;
+  /** With hot, identify repeat evaluations of the same source by import.meta.url. */
+  moduleUrl?: string;
 };
 
 export function createCue(options: CueOptions = {}) {
   const environment = createEnvironment({ exitMs: options.exitMs });
+  const hotDefinitions = new Map<
+    string,
+    {
+      source: string;
+      handle: { kind: OverlayKind };
+      owners: Set<HotModule>;
+      dispose: () => void;
+    }
+  >();
+  const disposals = new WeakMap<HotModule, Set<() => void>>();
+
+  function onDispose(hot: HotModule, dispose: () => void) {
+    let callbacks = disposals.get(hot);
+    if (!callbacks) {
+      const group = new Set<() => void>();
+      disposals.set(hot, group);
+      hot.dispose(() => {
+        disposals.delete(hot);
+        for (const callback of group) callback();
+        group.clear();
+      });
+      callbacks = group;
+    }
+    callbacks.add(dispose);
+  }
+
   const renderers = new Map<string, OverlayRenderer<never, unknown>>();
   const backdrops = new Map<string, CueBackdrop>();
   const manualPositions = new Set<string>();
@@ -144,6 +174,20 @@ export function createCue(options: CueOptions = {}) {
     render: OverlayRenderer<P, R>,
     definition?: DefineOptions<P>,
   ): OverlayHandle<P, R> & { kind: K } {
+    const hot = definition?.hot;
+    const source = hot && definition.moduleUrl?.split(/[?#]/, 1)[0];
+    const existing = hotDefinitions.get(name);
+    if (
+      hot &&
+      source &&
+      existing?.source === source &&
+      existing.handle.kind === kind &&
+      !existing.owners.has(hot)
+    ) {
+      existing.owners.add(hot);
+      onDispose(hot, existing.dispose);
+      return existing.handle as OverlayHandle<P, R> & { kind: K };
+    }
     const backdrop = definition?.backdrop;
     const contributes = backdrop === false ? false : backdrop != null || kind === "modal";
     const handle = environment.define<P, R>({
@@ -164,13 +208,18 @@ export function createCue(options: CueOptions = {}) {
       backdrops.delete(name);
     }
 
-    definition?.hot?.dispose(() => {
+    function dispose() {
       if (!environment.disposeDefinition(name, handle)) return;
+      const registration = hotDefinitions.get(name);
+      if (registration) {
+        for (const owner of registration.owners) disposals.get(owner)?.delete(dispose);
+        hotDefinitions.delete(name);
+      }
       renderers.delete(name);
       backdrops.delete(name);
       manualPositions.delete(name);
       manualEscape.delete(name);
-    });
+    }
 
     function open(...args: OpenArgs<P>): Pending<R> {
       const props = args[0];
@@ -181,7 +230,7 @@ export function createCue(options: CueOptions = {}) {
       return handle.open(props as P, { ...extras, ...(anchor == null ? {} : { anchor }) });
     }
 
-    return {
+    const overlay = {
       name: handle.name,
       get kind() {
         return handle.kind as K;
@@ -189,6 +238,12 @@ export function createCue(options: CueOptions = {}) {
       open,
       closeAll: handle.closeAll,
     };
+    if (hot) {
+      if (source)
+        hotDefinitions.set(name, { source, handle: overlay, owners: new Set([hot]), dispose });
+      onDispose(hot, dispose);
+    }
+    return overlay;
   }
 
   function Provider({ children, container }: ProviderProps) {

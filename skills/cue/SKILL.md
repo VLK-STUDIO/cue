@@ -1,6 +1,6 @@
 ---
 name: cue
-description: Integrate @vlkoss/cue in a React app. Use when installing Cue, defining a modal, dialog, or popover, mounting the provider from a Server Component, or wiring UI SDK, Base UI, or shadcn focus and dismissal.
+description: Integrate @vlkoss/cue in a React app. Use when installing Cue, troubleshooting duplicate overlay names during Vite hot updates, defining a modal, dialog, or popover, mounting the provider from a Server Component, or wiring UI SDK, Base UI, or shadcn focus and dismissal.
 ---
 
 # Cue
@@ -25,6 +25,14 @@ export const CueProvider = cue.Provider;
 A Next.js root layout is a Server Component. It imports `CueProvider`. `cue.Provider` is undefined in that layout.
 
 Done when the server layout's JSX uses the `CueProvider` binding.
+
+## Vite 8 hot updates
+
+For Vite 8 apps, check that the installed Cue package exports `@vlkoss/cue/vite`. Import `cueHot` from that entry and add `cueHot({ from: "@/components/cue" })` once to the existing Vite plugins. Replace the example path with the exact import specifier shared by the overlay files.
+
+Use the named `cue` import and assign direct calls to top-level variables like `export const editor = cue.modal("editor", renderEditor)`. Keep `createCue()` unchanged. For other patterns, see [manual setup](https://cue.vlkstudio.com/docs/api#manual-setup).
+
+If a duplicate persists, check for two definitions with the same name before changing the setup. Verify that loading the same file with a second query URL returns the same handle and that editing the file shows the updated overlay. An update through a re-export can reload the page.
 
 ## Definitions
 

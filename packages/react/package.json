@@ -41,7 +41,11 @@
       "types": "./src/core.ts",
       "import": "./src/core.ts"
     },
-    "./styles.css": "./styles.css"
+    "./styles.css": "./styles.css",
+    "./vite": {
+      "types": "./src/vite.ts",
+      "import": "./src/vite.ts"
+    }
   },
   "publishConfig": {
     "main": "./dist/index.js",
@@ -55,7 +59,11 @@
         "types": "./dist/core.d.ts",
         "import": "./dist/core.js"
       },
-      "./styles.css": "./styles.css"
+      "./styles.css": "./styles.css",
+      "./vite": {
+        "types": "./dist/vite.d.ts",
+        "import": "./dist/vite.js"
+      }
     },
     "access": "public"
   },
@@ -69,7 +77,8 @@
     "prepack": "rm -rf dist && tsc"
   },
   "dependencies": {
-    "@vlkoss/cue-core": "workspace:*"
+    "@vlkoss/cue-core": "workspace:*",
+    "magic-string": "^0.30.21"
   },
   "devDependencies": {
     "@repo/typescript-config": "workspace:*",
@@ -81,11 +90,18 @@
     "oxfmt": "^0.66.0",
     "oxlint": "^1.81.0",
     "typescript": "7.0.2",
+    "vite": "8.2.2",
     "vitest": "^4.0.10",
     "zod": "^4.5.4"
   },
   "peerDependencies": {
     "react": ">=18",
-    "react-dom": ">=18"
+    "react-dom": ">=18",
+    "vite": "^8.0.0"
+  },
+  "peerDependenciesMeta": {
+    "vite": {
+      "optional": true
+    }
   }
 }

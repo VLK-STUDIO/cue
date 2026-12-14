@@ -121,6 +121,34 @@ const cue = createCue({
 
 Unmounting the provider resolves pending `open` calls as `undefined` and clears the stack. Each `createCue()` call has its own definitions and its own stack.
 
+### Vite hot updates
+
+Add the plugin once in your Vite config. Set `from` to the exact import path your overlay files use for the named `cue` export.
+
+```ts
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
+import { cueHot } from "@vlkoss/cue/vite";
+
+export default defineConfig({
+  plugins: [react(), cueHot({ from: "@/lib/cue" })],
+});
+```
+
+Keep `export const cue = createCue()` in your setup file. Define overlays as usual.
+
+```tsx
+import { cue } from "@/lib/cue";
+
+export const editor = cue.modal("editor", renderEditor);
+export const inspector = cue.dialog("inspector", renderInspector);
+export const help = cue.popover("help", renderHelp);
+```
+
+The plugin handles direct calls assigned to top-level variables, including imports like `import { cue as overlays }`. It skips server rendering and production builds. For other patterns, pass `{ hot: import.meta.hot, moduleUrl: import.meta.url }` as the third argument in the defining file during development.
+
+Evaluating the same source under another query or fragment reuses the handle and keeps open instances intact. Duplicate names in one evaluation or across files still throw. When Vite replaces the defining module directly, old handles expire and pending calls settle with `reset`. If an update propagates past the definition, for example through a re-export, the plugin reloads the page. This clears page state and prevents stale definitions.
+
 ## License
 
 [MIT](./LICENSE)

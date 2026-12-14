@@ -880,3 +880,53 @@ it("resolves open from the buttons inside the modal", async () => {
 
   expect(view.getByText("Deleted")).toBeTruthy();
 });
+
+function hotModule(moduleUrl: string) {
+  let dispose!: () => void;
+  return {
+    options: {
+      moduleUrl,
+      hot: {
+        dispose(callback: () => void) {
+          dispose = callback;
+        },
+      },
+    },
+    replace: () => dispose(),
+  };
+}
+
+it("shares a handle across evaluations of one hot module until replacement", async () => {
+  const cue = createCue();
+  const first = hotModule("https://app.test/editor.tsx");
+  const second = hotModule("https://app.test/editor.tsx?t=2");
+  const original = cue.modal("editor", () => "Editor", first.options);
+  const pending = original.open();
+  expect(cue.modal("editor", () => "Editor", second.options)).toBe(original);
+  expect(() => cue.modal("editor", () => null, first.options)).toThrow(/already defined/);
+  expect(() => cue.dialog("editor", () => null, second.options)).toThrow(/already defined/);
+  expect(() =>
+    cue.modal("editor", () => null, hotModule("https://other.test/editor.tsx").options),
+  ).toThrow(/already defined/);
+  expect(() => cue.modal("editor", () => null)).toThrow(/already defined/);
+  second.replace();
+  await expect(pending.outcome).resolves.toEqual({ value: undefined, reason: "reset" });
+  const replacement = cue.modal(
+    "editor",
+    () => "New editor",
+    hotModule(first.options.moduleUrl).options,
+  );
+  first.replace();
+  expect(() => original.open()).toThrow();
+  expect(() => replacement.open()).not.toThrow();
+});
+
+it("disposes all definitions when a module has one disposal callback slot", () => {
+  const cue = createCue();
+  const source = hotModule("file:///overlays.ts");
+  const dialog = cue.dialog("editor", () => null, source.options);
+  const popover = cue.popover("menu", () => null, source.options);
+  source.replace();
+  expect(() => dialog.open()).toThrow();
+  expect(() => popover.open()).toThrow();
+});

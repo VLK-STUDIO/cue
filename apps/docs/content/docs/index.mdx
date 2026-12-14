@@ -33,6 +33,23 @@ Export `CueProvider` as its own binding. A Next.js server layout sees `cue.Provi
 
 `createCue()`, `cue.modal()`, `cue.dialog()`, and `cue.popover()` do not use hooks, so the client module can call them at module scope.
 
+### Optional Vite 8 setup
+
+If Vite loads an overlay file twice under different URLs, Cue can see a duplicate name. Add `cueHot` once to your Vite plugins so both evaluations share the same handle.
+
+```ts
+// vite.config.ts
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
+import { cueHot } from "@vlkoss/cue/vite";
+
+export default defineConfig({
+  plugins: [react(), cueHot({ from: "./components/cue" })],
+});
+```
+
+Set `from` to the exact path in your overlay files' `import { cue }` statements. If they use an alias like `@/components/cue`, use that alias here too. [Hot module replacement](/docs/api#hot-module-replacement) explains which definitions the plugin handles and when the page reloads.
+
 ## Mount it
 
 ```tsx
