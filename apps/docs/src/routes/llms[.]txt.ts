@@ -24,6 +24,7 @@ Cue is the npm package \`${packageName}\`. Use it when a React app needs program
 - When the card handles Escape, set \`escape: "manual"\` and pass the reason to \`ctx.close\`. Leave the card's own backdrop out.
 - Next.js: export \`const CueProvider = cue.Provider\` from the client module. A server layout imports \`CueProvider\`. \`cue.Provider\` is undefined in that layout.
 - \`cue.invoke\` validates input. It does not authorize the caller.
+- In Vite 8, import \`cueHot\` from \`@vlkoss/cue/vite\` and add it once to the plugins. Set \`from\` to the exact path used to import the named \`cue\` in overlay files. See ${siteUrl}/docs/api#hot-module-replacement.
 - Coding-agent skill: ${githubUrl}/blob/main/skills/cue/SKILL.md
 
 ## Documentation

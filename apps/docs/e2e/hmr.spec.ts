@@ -2,6 +2,7 @@ import { mkdtemp, realpath, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { test, expect } from "@playwright/test";
+import { cueHot } from "@vlkoss/cue/vite";
 import { createServer } from "vite";
 
 test("a Vite hot update replaces a definition and retires its old handle", async ({ page }) => {
@@ -11,7 +12,7 @@ test("a Vite hot update replaces a definition and retires its old handle", async
   const overlaySource = (text: string) => `
     import React from "react";
     import { cue } from "./cue.js";
-    export const editor = cue.modal("editor", () => React.createElement("p", null, "${text}"), { hot: import.meta.hot });
+    export const editor = cue.modal("editor", () => React.createElement("p", null, "${text}"));
   `;
   await writeFile(
     join(fixture, "index.html"),
@@ -40,6 +41,7 @@ test("a Vite hot update replaces a definition and retires its old handle", async
   const server = await createServer({
     root: fixture,
     configFile: false,
+    plugins: [cueHot({ from: "./cue.js" })],
     cacheDir: join(fixture, ".vite-cache"),
     server: { host: "127.0.0.1", port: 0, fs: { allow: [fixture, resolve("../..")] } },
   });
@@ -47,6 +49,15 @@ test("a Vite hot update replaces a definition and retires its old handle", async
     await server.listen();
     await page.goto(server.resolvedUrls!.local[0]!);
     await page.getByRole("button", { name: "Open editor" }).click();
+    await expect(page.getByText("Original overlay")).toBeVisible();
+    expect(
+      await page.evaluate(async () => {
+        const url = "/overlay.js?t=1234567890123";
+        return (
+          (await import(url)).editor === (window as unknown as { oldEditor: unknown }).oldEditor
+        );
+      }),
+    ).toBe(true);
     await expect(page.getByText("Original overlay")).toBeVisible();
     await writeFile(overlayPath, overlaySource("Updated overlay"));
     await expect

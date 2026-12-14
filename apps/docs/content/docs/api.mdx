@@ -127,13 +127,29 @@ Returns `{ name, kind, actions, instances, description?, inputSchema? }[]`. `ins
 
 ## Hot module replacement
 
-Pass the module's Vite hot context to each definition in a hot-reloaded module:
+[Configure `cueHot` once](/docs#optional-vite-8-setup) in Vite 8. The plugin recognizes direct calls assigned to top-level variables. It follows the named `cue` import, including local aliases like `import { cue as overlays }`. It skips server rendering and production builds.
 
 ```tsx
-export const editor = cue.modal("editor", renderEditor, { hot: import.meta.hot });
+import { cue } from "./components/cue";
+
+export const editor = cue.modal("editor", renderEditor);
+export const inspector = cue.dialog("inspector", renderInspector);
+export const help = cue.popover("help", renderHelp);
 ```
 
-When that module is disposed, Cue removes the definition and its instances immediately and resolves pending calls with reason `reset`. The replacement module can register the same name. Old handles throw if used afterward, so they cannot open the replacement with an outdated payload type. A normal duplicate definition still throws. TypeScript projects may need Vite's `vite/client` types for `import.meta.hot`.
+If only the query or fragment changes, Cue reuses the handle and keeps open instances intact. Duplicate names in the same evaluation or in different files still throw.
+
+When Vite replaces the defining module directly, Cue removes its definitions and instances, settles pending calls with `reset`, and retires the old handles. Opening a retired handle throws. If an update propagates past the defining module, for example through a re-export, the plugin reloads the page and clears page state.
+
+### Manual setup
+
+For definitions outside the plugin's supported patterns, pass the defining file's hot context and URL together. TypeScript projects may need Vite's `vite/client` types.
+
+```tsx
+export const editor = cue.modal("editor", renderEditor, {
+  ...(import.meta.hot ? { hot: import.meta.hot, moduleUrl: import.meta.url } : {}),
+});
+```
 
 ## `@vlkoss/cue/core`
 
