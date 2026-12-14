@@ -1,5 +1,15 @@
 # @vlkoss/cue
 
+## 2.1.0
+
+### Minor Changes
+
+- [#22](https://github.com/VLK-STUDIO/cue/pull/22) [`f3c3cbc`](https://github.com/VLK-STUDIO/cue/commit/f3c3cbc33f81997c78f486ce69c1f9cb5cbb1ac7) Thanks [@mauroerta](https://github.com/mauroerta)! - Configure Vite hot updates once with `cueHot({ from: "@/lib/cue" })` from `@vlkoss/cue/vite`. Cue reuses overlay handles when Vite evaluates the same source under multiple URLs and disposes all definitions on direct replacement.
+
+### Patch Changes
+
+- [#20](https://github.com/VLK-STUDIO/cue/pull/20) [`dc1509c`](https://github.com/VLK-STUDIO/cue/commit/dc1509cde999b0b8361287f7fd6c1c385ceb623b) Thanks [@mauroerta](https://github.com/mauroerta)! - Update the published README to describe named Cue handles for app-authored dialogs.
+
 ## 2.0.0
 
 ### Major Changes
